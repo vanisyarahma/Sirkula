@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sirkula — Eksplorasi Lost &amp; Found Komunitas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600;700&family=Lato:wght@400;700&family=Source+Code+Pro:wght@600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main class="page-main">
+    <section class="surface-hero" style="padding:28px 0;">
+      <div class="container" style="display:flex;flex-direction:column;gap:20px;">
+        <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;">
+          <div>
+            <h1 class="text-headline-lg">Lost &amp; Found Komunitas</h1>
+            <p class="text-body-lg text-muted" style="margin-top:4px;max-width:42rem;">
+              Laporkan barang hilang atau bantu kembalikan barang temuan kepada pemilik sahnya di wilayah Cikarang &amp; Bekasi.
+            </p>
+          </div>
+
+          <!-- Status Filter Tabs -->
+          <div role="tablist" aria-label="Filter status laporan" class="tab-bar tab-bar-3" style="min-width:320px;">
+            <button type="button" role="tab" aria-selected="true" data-type="all" class="tab-btn tab-btn-active js-lf-type">Semua Laporan</button>
+            <button type="button" role="tab" aria-selected="false" data-type="FOUND" class="tab-btn js-lf-type">Barang Ditemukan</button>
+            <button type="button" role="tab" aria-selected="false" data-type="LOST" class="tab-btn js-lf-type">Barang Hilang</button>
+          </div>
+        </div>
+
+        <!-- Search & Category Filter Chips -->
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+          <div class="card-meta-row js-lf-categories" role="group" aria-label="Kategori barang">
+            <button type="button" data-cat="all" class="pill-btn pill-btn-active">Semua Kategori</button>
+          </div>
+          <form class="js-lf-search-form" style="display:flex;gap:8px;min-width:260px;">
+            <input type="search" class="form-input js-lf-search" placeholder="Cari dompet, tas, kunci...">
+            <button type="submit" class="btn btn-primary">Cari</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section class="container section-pad">
+      <div class="grid-cards-2 js-lf-grid"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="text-body-md text-muted">© 2026 Sirkula — Platform Donasi Barang Layak Pakai &amp; Lost &amp; Found</p>
+      <p class="text-label-md text-muted">Komunitas Cikarang &amp; Bekasi</p>
+    </div>
+  </footer>
+
+  <script src="/js/api.js"></script>
+  <script>
+    (function () {
+      const { ICONS, apiFetch, escapeHtml, formatDate, renderNavbar } = window.Sirkula;
+      renderNavbar('lostfound');
+
+      let activeType = 'all';
+      let activeCat = 'all';
+      const grid = document.querySelector('.js-lf-grid');
+      const catWrap = document.querySelector('.js-lf-categories');
+      const searchForm = document.querySelector('.js-lf-search-form');
+      const searchInput = document.querySelector('.js-lf-search');
+      const typeTabs = document.querySelectorAll('.js-lf-type');
+
+      async function loadCategories() {
+        try {
+          const res = await apiFetch('/api/dashboard/categories?type=LOST_FOUND');
+          const cats = res.data || [];
+          catWrap.innerHTML = `<button type="button" data-cat="all" class="pill-btn pill-btn-active js-lf-cat">Semua Kategori</button>` +
+            cats.map((c) => `<button type="button" data-cat="${c.category_id}" class="pill-btn js-lf-cat">${escapeHtml(c.category_name)}</button>`).join('');
+
+          catWrap.querySelectorAll('.js-lf-cat').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              activeCat = btn.getAttribute('data-cat');
+              catWrap.querySelectorAll('.js-lf-cat').forEach((b) => b.classList.toggle('pill-btn-active', b === btn));
+              loadReports();
+            });
+          });
+        } catch (err) {
+          console.error('Gagal memuat kategori:', err);
+        }
+      }
+
+      async function loadReports() {
+        grid.innerHTML = '<p class="text-body-md text-muted">Memuat laporan Lost &amp; Found...</p>';
+        const qs = new URLSearchParams();
+        if (activeType !== 'all') qs.set('type', activeType);
+        if (activeCat !== 'all') qs.set('category', activeCat);
+        const q = searchInput.value.trim();
+        if (q) qs.set('search', q);
+
+        try {
+          const res = await apiFetch(`/api/lost-found?${qs.toString()}`);
+          const items = res.data || [];
+
+          if (items.length === 0) {
+            grid.innerHTML = `
+              <div class="empty-state" style="grid-column:1/-1;">
+                <p class="text-title-md">Belum ada laporan untuk filter ini</p>
+                <p class="text-body-md text-muted">Buat laporan baru jika Anda kehilangan atau menemukan barang.</p>
+                <a href="/create.html?mode=found" class="btn btn-primary">Buat Laporan</a>
+              </div>
+            `;
+            return;
+          }
+
+          grid.innerHTML = items.map((item) => {
+            const isFound = item.report_type === 'FOUND';
+            const img = item.image_url || (isFound ? '/images/lostfound-bag.svg' : '/images/lostfound-wallet.svg');
+            const detailHref = `/detail-claim.html?id=${item.report_id}`;
+            const badgeCls = isFound ? 'badge-terracotta' : 'badge-tertiary-soft';
+            const badgeText = isFound ? 'Barang Ditemukan' : 'Barang Hilang';
+            const btnCls = isFound ? 'btn-tertiary' : 'btn-primary';
+            const btnText = isFound ? 'Ajukan Klaim Kepemilikan' : 'Beri Info Penemuan';
+            const statusLabel = item.status === 'RESOLVED' ? '<span class="badge badge-primary">Selesai</span>' : '';
+
+            return `
+              <article class="card">
+                <a href="${detailHref}" class="card-media card-media-wide">
+                  <img src="${escapeHtml(img)}" alt="${escapeHtml(item.item_name)}">
+                  <span class="badge ${badgeCls} card-media-badge">${badgeText}</span>
+                </a>
+                <div class="card-body">
+                  <div class="card-meta-row">
+                    <span class="badge badge-neutral">${escapeHtml(item.category_name)}</span>
+                    ${statusLabel}
+                    <span class="font-mono text-muted" style="font-size:13px;display:inline-flex;align-items:center;gap:4px;">
+                      ${ICONS.calendar}
+                      <span>${formatDate(item.incident_date)}</span>
+                    </span>
+                  </div>
+                  <h2 class="text-headline-md" style="margin-top:4px;">
+                    <a href="${detailHref}">${escapeHtml(item.item_name)}</a>
+                  </h2>
+                  <p class="card-location">
+                    <span style="color:var(--color-tertiary);display:inline-flex;">${ICONS.location}</span>
+                    <span>${escapeHtml(item.address)}${item.district ? `, ${escapeHtml(item.district)}` : ''}</span>
+                  </p>
+                  <div class="card-footer">
+                    <a href="${detailHref}" class="btn ${btnCls} btn-full">${btnText}</a>
+                  </div>
+                </div>
+              </article>
+            `;
+          }).join('');
+        } catch (err) {
+          grid.innerHTML = `<div class="alert alert-error" style="grid-column:1/-1;">${escapeHtml(err.message)}</div>`;
+        }
+      }
+
+      typeTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          activeType = tab.getAttribute('data-type');
+          typeTabs.forEach((t) => {
+            const active = t === tab;
+            t.setAttribute('aria-selected', String(active));
+            t.classList.toggle('tab-btn-active', active);
+          });
+          loadReports();
+        });
+      });
+
+      searchForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        loadReports();
+      });
+
+      loadCategories();
+      loadReports();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sirkula — Masuk &amp; Daftar Akun</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600;700&family=Lato:wght@400;700&family=Source+Code+Pro:wght@600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main class="auth-split">
+    <!-- Left Split Panel: Community Brand & Illustration -->
+    <section class="auth-left">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;">
+        <a href="/index.html" class="brand-link">
+          <span class="brand-mark">
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5"/><path d="M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.784 1.784 0 0 0 0-1.775l-1.226-2.12"/><path d="m14 16-3 3 3 3"/><path d="M8.293 13.596 7.196 9.5 3.1 10.598"/><path d="m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843"/><path d="m13.378 9.633 4.096 1.098 1.097-4.096"/></svg>
+          </span>
+          <span class="text-headline-md">Sirkula</span>
+        </a>
+        <a href="/index.html" class="text-label-lg text-muted" style="display:inline-flex;align-items:center;gap:6px;">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+          <span>Kembali ke Beranda</span>
+        </a>
+      </div>
+
+      <div style="max-width:32rem;margin:auto;display:flex;flex-direction:column;gap:20px;">
+        <div class="card">
+          <img src="/images/donation-books.svg" alt="Ilustrasi komunitas Sirkula saling berbagi barang layak pakai dan mengembalikan barang temuan" style="width:100%;aspect-ratio:4/3;object-fit:cover;">
+        </div>
+        <div>
+          <h1 class="text-headline-lg">Saling Bantu di Komunitas Sekitar Anda</h1>
+          <p class="text-body-lg text-muted" style="margin-top:8px;">
+            Masuk untuk mendonasikan barang layak pakai, melacak serah terima, dan memverifikasi klaim barang hilang secara aman.
+          </p>
+        </div>
+      </div>
+
+      <p class="text-label-md text-muted">Komunitas Cikarang &amp; Bekasi • Terverifikasi</p>
+    </section>
+
+    <!-- Right Split Panel: Auth Form Card -->
+    <section class="auth-right">
+      <div class="auth-box">
+        <div role="tablist" aria-label="Pilihan autentikasi" class="tab-bar">
+          <button type="button" role="tab" aria-selected="true" class="tab-btn tab-btn-active js-auth-tab" data-tab="login">
+            Masuk
+          </button>
+          <button type="button" role="tab" aria-selected="false" class="tab-btn js-auth-tab" data-tab="register">
+            Daftar Akun Baru
+          </button>
+        </div>
+
+        <div class="alert alert-error is-hidden js-auth-error" role="alert"></div>
+        <div class="alert alert-success is-hidden js-auth-success" role="status"></div>
+
+        <!-- Panel 1: Masuk -->
+        <form class="form-stack js-login-form" novalidate>
+          <div>
+            <h2 class="text-headline-md">Selamat Datang Kembali</h2>
+            <p class="text-body-md text-muted" style="margin-top:4px;">Masukkan email dan kata sandi akun Sirkula Anda.</p>
+          </div>
+
+          <label class="form-field">
+            <span class="form-label">Alamat Email</span>
+            <input type="email" name="email" required placeholder="nama@email.com" class="form-input">
+          </label>
+
+          <label class="form-field">
+            <span class="form-label">Kata Sandi</span>
+            <input type="password" name="password" required placeholder="Masukkan kata sandi" class="form-input">
+          </label>
+
+          <button type="submit" class="btn btn-primary btn-lg btn-full js-login-submit">
+            Masuk ke Sirkula
+          </button>
+        </form>
+
+        <!-- Panel 2: Daftar Akun Baru -->
+        <form class="form-stack is-hidden js-register-form" novalidate>
+          <div>
+            <h2 class="text-headline-md">Buat Akun Sirkula</h2>
+            <p class="text-body-md text-muted" style="margin-top:4px;">Lengkapi data berikut untuk mulai berdonasi dan melaporkan barang.</p>
+          </div>
+
+          <label class="form-field">
+            <span class="form-label">Nama Lengkap</span>
+            <input type="text" name="name" required placeholder="Contoh: Rina Kusuma" class="form-input">
+          </label>
+
+          <label class="form-field">
+            <span class="form-label">Nomor WhatsApp</span>
+            <input type="tel" name="phone" placeholder="0812-xxxx-xxxx" class="form-input font-mono">
+          </label>
+
+          <label class="form-field">
+            <span class="form-label">Alamat Email</span>
+            <input type="email" name="email" required placeholder="nama@email.com" class="form-input">
+          </label>
+
+          <label class="form-field">
+            <span class="form-label">Kata Sandi</span>
+            <input type="password" name="password" required minlength="6" placeholder="Minimal 6 karakter" class="form-input">
+          </label>
+
+          <button type="submit" class="btn btn-primary btn-lg btn-full js-register-submit">
+            Daftar Akun Baru
+          </button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script>
+    (function () {
+      const { apiFetch, setAuth, getToken } = window.Sirkula;
+      const params = new URLSearchParams(window.location.search);
+      const nextUrl = params.get('next') || '/dashboard.html';
+
+      if (getToken()) {
+        window.location.href = nextUrl;
+        return;
+      }
+
+      const tabs = document.querySelectorAll('.js-auth-tab');
+      const loginForm = document.querySelector('.js-login-form');
+      const registerForm = document.querySelector('.js-register-form');
+      const errorBox = document.querySelector('.js-auth-error');
+      const successBox = document.querySelector('.js-auth-success');
+
+      function showError(msg) {
+        errorBox.textContent = msg;
+        errorBox.classList.remove('is-hidden');
+        successBox.classList.add('is-hidden');
+      }
+
+      function showSuccess(msg) {
+        successBox.textContent = msg;
+        successBox.classList.remove('is-hidden');
+        errorBox.classList.add('is-hidden');
+      }
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const target = tab.getAttribute('data-tab');
+          errorBox.classList.add('is-hidden');
+          successBox.classList.add('is-hidden');
+
+          tabs.forEach((t) => {
+            const active = t === tab;
+            t.setAttribute('aria-selected', String(active));
+            t.classList.toggle('tab-btn-active', active);
+          });
+
+          if (target === 'login') {
+            loginForm.classList.remove('is-hidden');
+            registerForm.classList.add('is-hidden');
+          } else {
+            registerForm.classList.remove('is-hidden');
+            loginForm.classList.add('is-hidden');
+          }
+        });
+      });
+
+      loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = loginForm.querySelector('.js-login-submit');
+        const email = loginForm.email.value.trim();
+        const password = loginForm.password.value;
+
+        if (!email || !password) {
+          showError('Email dan kata sandi wajib diisi.');
+          return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = 'Memproses...';
+        try {
+          const res = await apiFetch('/api/auth/login', {
+            method: 'POST',
+            body: JSON.stringify({ email, password }),
+          });
+          setAuth(res.token, res.user);
+          showSuccess('Login berhasil! Mengalihkan...');
+          setTimeout(() => {
+            window.location.href = nextUrl;
+          }, 400);
+        } catch (err) {
+          showError(err.message);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Masuk ke Sirkula';
+        }
+      });
+
+      registerForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = registerForm.querySelector('.js-register-submit');
+        const name = registerForm.name.value.trim();
+        const phone = registerForm.phone.value.trim();
+        const email = registerForm.email.value.trim();
+        const password = registerForm.password.value;
+
+        if (!name || !email || !password) {
+          showError('Nama lengkap, email, dan kata sandi wajib diisi.');
+          return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = 'Mendaftarkan...';
+        try {
+          const res = await apiFetch('/api/auth/register', {
+            method: 'POST',
+            body: JSON.stringify({ name, phone, email, password }),
+          });
+          setAuth(res.token, res.user);
+          showSuccess('Akun berhasil dibuat! Mengalihkan...');
+          setTimeout(() => {
+            window.location.href = nextUrl;
+          }, 400);
+        } catch (err) {
+          showError(err.message);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Daftar Akun Baru';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

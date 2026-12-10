@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sirkula — Detail &amp; Klaim Kepemilikan Lost &amp; Found</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600;700&family=Lato:wght@400;700&family=Source+Code+Pro:wght@600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main class="page-main section-pad">
+    <div class="container" style="display:flex;flex-direction:column;gap:24px;">
+      <div>
+        <a href="/lost-found.html" class="text-label-lg text-muted" style="display:inline-flex;align-items:center;gap:6px;">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+          <span>Kembali ke Lost &amp; Found</span>
+        </a>
+      </div>
+
+      <div class="alert alert-error is-hidden js-lf-detail-error" role="alert"></div>
+
+      <div class="grid-detail-12 grid-detail-6-6">
+        <!-- Left Column: Report Summary & Map -->
+        <div style="display:flex;flex-direction:column;gap:24px;">
+          <div class="card">
+            <div class="card-media card-media-wide">
+              <img src="/images/lostfound-bag.svg" alt="Foto laporan barang" class="js-lf-photo">
+              <span class="badge badge-terracotta card-media-badge js-lf-type-badge">Barang Ditemukan</span>
+            </div>
+            <div class="card-body">
+              <div class="card-meta-row">
+                <span class="badge badge-neutral js-lf-category">-</span>
+                <span class="font-mono text-muted js-lf-date" style="font-size:13px;">-</span>
+              </div>
+              <h1 class="text-headline-lg js-lf-title">Memuat laporan...</h1>
+              <p class="text-body-md text-muted js-lf-desc"></p>
+              <p class="card-location">
+                <span style="color:var(--color-tertiary);display:inline-flex;">
+                  <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                </span>
+                <span class="js-lf-address">-</span>
+              </p>
+            </div>
+          </div>
+
+          <!-- Reporter Profile Card -->
+          <div class="card card-pad js-rep-card" style="flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;">
+            <div style="display:flex;align-items:center;gap:14px;">
+              <span class="user-avatar-badge js-rep-initials" style="width:52px;height:52px;font-size:18px;">BS</span>
+              <div>
+                <h2 class="text-title-lg js-rep-name">-</h2>
+                <p class="text-body-md text-muted js-rep-meta">Pelapor komunitas Sirkula</p>
+              </div>
+            </div>
+            <span class="badge badge-primary js-lf-status">Menunggu Klaim</span>
+          </div>
+
+          <!-- Location Map Preview -->
+          <div class="card card-pad" style="gap:12px;">
+            <h2 class="text-headline-md">Titik Lokasi Barang</h2>
+            <div class="map-box">
+              <img src="/images/map-preview.svg" alt="Peta titik lokasi">
+              <div class="map-pin-overlay">
+                <span class="map-pin-badge">
+                  <span style="color:var(--color-tertiary);display:inline-flex;">
+                    <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                  </span>
+                  <span class="js-lf-district">Cikarang, Bekasi</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Ownership Verification Form -->
+        <section class="card card-pad" style="gap:20px;">
+          <div class="js-claim-intro">
+            <h2 class="text-headline-lg js-claim-heading">Formulir Verifikasi Kepemilikan</h2>
+            <p class="text-body-md text-muted" style="margin-top:4px;">
+              Untuk memastikan barang kembali ke pemilik yang tepat, jelaskan detail tersembunyi yang hanya diketahui pemilik sah.
+            </p>
+          </div>
+
+          <div class="alert alert-warning js-claim-privacy-note">
+            <span>Keterangan verifikasi Anda bersifat rahasia dan hanya dilihat oleh pelapor untuk dicocokkan sebelum serah terima.</span>
+          </div>
+
+          <form class="form-stack js-claim-form">
+            <label class="form-field">
+              <span class="form-label">Ciri-ciri khusus / bukti kepemilikan</span>
+              <textarea name="claim_description" rows="4" required placeholder="Contoh: Di saku depan ada gantungan kunci akrilik biru, di dalam tas terdapat buku catatan..." class="form-textarea"></textarea>
+            </label>
+
+            <label class="form-field">
+              <span class="form-label">Nomor WhatsApp untuk Koordinasi</span>
+              <input type="tel" name="contact_phone" placeholder="0812-xxxx-xxxx" class="form-input font-mono">
+            </label>
+
+            <button type="submit" class="btn btn-tertiary btn-lg btn-full js-claim-btn">
+              Ajukan Klaim Kepemilikan
+            </button>
+          </form>
+
+          <div class="alert alert-success is-hidden js-claim-success" role="status"></div>
+          <div class="alert alert-error is-hidden js-claim-error" role="alert"></div>
+
+          <!-- Post-confirmation card (only user & status) -->
+          <div class="card card-pad is-hidden js-claim-confirmed-card" style="background-color:var(--color-surface-low);box-shadow:none;gap:8px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="user-avatar-badge js-claim-confirmed-initials" style="width:40px;height:40px;">U</span>
+              <div>
+                <p class="text-title-md js-claim-confirmed-user">-</p>
+                <p class="text-label-md text-muted js-claim-confirmed-status">-</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Owner Edit Form -->
+          <form class="form-stack is-hidden js-lf-edit-form">
+            <h2 class="text-headline-md">Edit Laporan Lost &amp; Found</h2>
+            <label class="form-field">
+              <span class="form-label">Nama Barang</span>
+              <input type="text" name="item_name" required class="form-input">
+            </label>
+            <label class="form-field">
+              <span class="form-label">Deskripsi</span>
+              <textarea name="description" rows="3" required class="form-textarea"></textarea>
+            </label>
+            <div class="grid-2-col-equal">
+              <label class="form-field">
+                <span class="form-label">Tanggal Kejadian</span>
+                <input type="date" name="incident_date" required class="form-input">
+              </label>
+              <label class="form-field">
+                <span class="form-label">Status Laporan</span>
+                <select name="status" class="form-select">
+                  <option value="OPEN">Terbuka (OPEN)</option>
+                  <option value="CLAIMED">Dalam Verifikasi</option>
+                  <option value="RESOLVED">Selesai (RESOLVED)</option>
+                </select>
+              </label>
+            </div>
+            <label class="form-field">
+              <span class="form-label">Alamat Lokasi</span>
+              <input type="text" name="address" required class="form-input">
+            </label>
+            <button type="submit" class="btn btn-primary btn-lg btn-full js-lf-save-btn">Simpan Perubahan</button>
+            <a href="/dashboard.html" class="btn btn-outline btn-full">Kelola Klaim di Dashboard</a>
+          </form>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="text-body-md text-muted">© 2026 Sirkula — Platform Donasi Barang Layak Pakai &amp; Lost &amp; Found</p>
+      <p class="text-label-md text-muted">Komunitas Cikarang &amp; Bekasi</p>
+    </div>
+  </footer>
+
+  <script src="/js/api.js"></script>
+  <script>
+    (function () {
+      const { apiFetch, formatDate, getInitials, getToken, getUser, renderNavbar } = window.Sirkula;
+      renderNavbar('lostfound');
+
+      const params = new URLSearchParams(window.location.search);
+      const reportId = params.get('id');
+      const errorBanner = document.querySelector('.js-lf-detail-error');
+
+      if (!reportId) {
+        errorBanner.textContent = 'ID laporan Lost & Found tidak ditemukan pada URL.';
+        errorBanner.classList.remove('is-hidden');
+        return;
+      }
+
+      let currentReport = null;
+
+      async function loadReport() {
+        try {
+          const res = await apiFetch(`/api/lost-found/${reportId}`);
+          const r = res.data;
+          currentReport = r;
+          const isFound = r.report_type === 'FOUND';
+
+          const photo = (r.images && r.images.length > 0)
+            ? r.images[0].image_url
+            : (isFound ? '/images/lostfound-bag.svg' : '/images/lostfound-wallet.svg');
+
+          const photoEl = document.querySelector('.js-lf-photo');
+          photoEl.src = photo;
+          photoEl.alt = r.item_name;
+
+          const typeBadge = document.querySelector('.js-lf-type-badge');
+          typeBadge.textContent = isFound ? 'Barang Ditemukan' : 'Barang Hilang';
+          typeBadge.className = `badge ${isFound ? 'badge-terracotta' : 'badge-tertiary-soft'} card-media-badge js-lf-type-badge`;
+
+          document.querySelector('.js-lf-category').textContent = r.category_name;
+          document.querySelector('.js-lf-date').textContent = formatDate(r.incident_date);
+          document.querySelector('.js-lf-title').textContent = r.item_name;
+          document.querySelector('.js-lf-desc').textContent = r.description;
+          document.querySelector('.js-lf-address').textContent = r.address;
+          document.querySelector('.js-lf-district').textContent = `${r.district || 'Cikarang'}, ${r.city || 'Bekasi'}`;
+
+          document.querySelector('.js-rep-initials').textContent = getInitials(r.reporter_name);
+          document.querySelector('.js-rep-name').textContent = r.reporter_name;
+          document.querySelector('.js-rep-meta').textContent = `${isFound ? 'Penemu' : 'Pelapor'} • ${r.reporter_resolved_count || 0} kasus selesai`;
+
+          const statusMap = {
+            OPEN: 'Menunggu Klaim',
+            CLAIMED: 'Dalam Verifikasi',
+            RESOLVED: 'Selesai',
+          };
+          document.querySelector('.js-lf-status').textContent = statusMap[r.status] || r.status;
+
+          const user = getUser();
+          const isOwner = user && Number(user.user_id) === Number(r.user_id);
+          const btn = document.querySelector('.js-claim-btn');
+          const claimFormEl = document.querySelector('.js-claim-form');
+          const ownerEditForm = document.querySelector('.js-lf-edit-form');
+          const claimIntro = document.querySelector('.js-claim-intro');
+          const privacyNote = document.querySelector('.js-claim-privacy-note');
+          const repCard = document.querySelector('.js-rep-card');
+          const confirmedCard = document.querySelector('.js-claim-confirmed-card');
+
+          if (isOwner) {
+            claimFormEl.classList.add('is-hidden');
+            claimIntro.classList.add('is-hidden');
+            privacyNote.classList.add('is-hidden');
+            repCard.classList.add('is-hidden');
+            confirmedCard.classList.add('is-hidden');
+            ownerEditForm.classList.remove('is-hidden');
+
+            ownerEditForm.item_name.value = r.item_name || '';
+            ownerEditForm.description.value = r.description || '';
+            ownerEditForm.incident_date.value = r.incident_date ? String(r.incident_date).slice(0, 10) : '';
+            ownerEditForm.status.value = r.status || 'OPEN';
+            ownerEditForm.address.value = r.address || '';
+          } else {
+            ownerEditForm.classList.add('is-hidden');
+            repCard.classList.remove('is-hidden');
+            if (!isFound) {
+              document.querySelector('.js-claim-heading').textContent = 'Kirim Informasi Penemuan';
+              btn.textContent = 'Kirim Info Penemuan';
+            }
+
+            if (r.my_claim) {
+              claimFormEl.classList.add('is-hidden');
+              privacyNote.classList.add('is-hidden');
+              confirmedCard.classList.remove('is-hidden');
+              document.querySelector('.js-claim-confirmed-initials').textContent = getInitials(user ? user.name : 'U');
+              document.querySelector('.js-claim-confirmed-user').textContent = user ? user.name : 'Pengguna';
+              const clStatus = r.my_claim.claim_status === 'VERIFIED'
+                ? 'Klaim Terverifikasi'
+                : r.my_claim.claim_status === 'REJECTED'
+                  ? 'Klaim Ditolak'
+                  : 'Klaim Terkirim (Menunggu Verifikasi)';
+              document.querySelector('.js-claim-confirmed-status').textContent = clStatus;
+            } else {
+              confirmedCard.classList.add('is-hidden');
+              claimFormEl.classList.remove('is-hidden');
+              claimIntro.classList.remove('is-hidden');
+              privacyNote.classList.remove('is-hidden');
+              if (user && !claimFormEl.contact_phone.value && user.phone) {
+                claimFormEl.contact_phone.value = user.phone;
+              }
+              if (r.status === 'RESOLVED') {
+                btn.disabled = true;
+                btn.textContent = 'Kasus Sudah Selesai';
+              }
+            }
+          }
+        } catch (err) {
+          errorBanner.textContent = err.message;
+          errorBanner.classList.remove('is-hidden');
+        }
+      }
+
+      const form = document.querySelector('.js-claim-form');
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!getToken()) {
+          window.location.href = `/auth.html?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+          return;
+        }
+
+        const btn = document.querySelector('.js-claim-btn');
+        const okBox = document.querySelector('.js-claim-success');
+        const errBox = document.querySelector('.js-claim-error');
+        okBox.classList.add('is-hidden');
+        errBox.classList.add('is-hidden');
+
+        btn.disabled = true;
+        try {
+          const res = await apiFetch(`/api/lost-found/${reportId}/claim`, {
+            method: 'POST',
+            body: JSON.stringify({
+              claim_description: form.claim_description.value.trim(),
+              contact_phone: form.contact_phone.value.trim(),
+            }),
+          });
+          okBox.textContent = res.message;
+          okBox.classList.remove('is-hidden');
+          form.claim_description.value = '';
+          await loadReport();
+        } catch (err) {
+          errBox.textContent = err.message;
+          errBox.classList.remove('is-hidden');
+        } finally {
+          if (currentReport && currentReport.status !== 'RESOLVED') {
+            btn.disabled = false;
+          }
+        }
+      });
+
+      const ownerEditForm = document.querySelector('.js-lf-edit-form');
+      ownerEditForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const saveBtn = document.querySelector('.js-lf-save-btn');
+        const okBox = document.querySelector('.js-claim-success');
+        const errBox = document.querySelector('.js-claim-error');
+        okBox.classList.add('is-hidden');
+        errBox.classList.add('is-hidden');
+
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Menyimpan...';
+        try {
+          const res = await apiFetch(`/api/lost-found/${reportId}`, {
+            method: 'PATCH',
+            body: JSON.stringify({
+              item_name: ownerEditForm.item_name.value.trim(),
+              description: ownerEditForm.description.value.trim(),
+              incident_date: ownerEditForm.incident_date.value,
+              status: ownerEditForm.status.value,
+              address: ownerEditForm.address.value.trim(),
+            }),
+          });
+          okBox.textContent = res.message;
+          okBox.classList.remove('is-hidden');
+          await loadReport();
+        } catch (err) {
+          errBox.textContent = err.message;
+          errBox.classList.remove('is-hidden');
+        } finally {
+          saveBtn.disabled = false;
+          saveBtn.textContent = 'Simpan Perubahan';
+        }
+      });
+
+      loadReport();
+    })();
+  </script>
+</body>
+</html>

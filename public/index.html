@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sirkula — Berbagi Lebih Mudah, Peduli Sesama</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600;700&family=Lato:wght@400;700&family=Source+Code+Pro:wght@600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main class="page-main">
+    <!-- Hero Section -->
+    <section class="surface-hero">
+      <div class="container">
+        <div class="hero-inner">
+          <h1 class="text-display-lg">Berbagi Lebih Mudah, Peduli Sesama</h1>
+          <p class="text-body-lg text-muted" style="max-width:40rem;">
+            Donasikan barang layak pakai dan bantu temukan barang hilang di sekitar komunitas Anda dalam satu platform terpercaya.
+          </p>
+
+          <!-- Unified Search Bar -->
+          <form class="search-bar js-search-form">
+            <div class="search-field-wrap">
+              <span class="search-icon-left">
+                <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              </span>
+              <input type="search" class="search-input js-search-input" aria-label="Cari barang donasi atau barang hilang" placeholder="Cari buku kuliah, pakaian anak, dompet, atau tas hilang...">
+            </div>
+            <div class="search-divider"></div>
+            <div class="search-field-wrap search-location-wrap">
+              <span class="search-icon-left" style="color:var(--color-primary);">
+                <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+              </span>
+              <select aria-label="Pilih lokasi" class="search-select js-location-select">
+                <option value="all" selected>Semua Lokasi</option>
+                <option value="Cikarang">Cikarang, Bekasi</option>
+                <option value="Bekasi Selatan">Bekasi Selatan</option>
+                <option value="Karawang">Karawang Barat</option>
+                <option value="Tambun">Tambun Selatan</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg">Cari Sekarang</button>
+          </form>
+
+          <!-- Category Filter Pills -->
+          <div class="card-meta-row" style="justify-content:center;margin-top:4px;" role="group" aria-label="Filter tipe postingan">
+            <button type="button" data-filter="all" class="pill-btn pill-btn-active js-filter-pill">Semua</button>
+            <button type="button" data-filter="goods" class="pill-btn js-filter-pill">Donasi Barang</button>
+            <button type="button" data-filter="found" class="pill-btn js-filter-pill">Barang Ditemukan</button>
+            <button type="button" data-filter="lost" class="pill-btn js-filter-pill">Barang Hilang</button>
+          </div>
+
+          <!-- Dynamic Category Filter Select -->
+          <div style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;">
+            <label class="text-label-md text-muted" for="feed-category-select">Kategori:</label>
+            <select id="feed-category-select" class="form-select js-feed-category" style="width:auto;min-width:220px;padding:7px 12px;">
+              <option value="all">Semua Kategori</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Discovery Feed Grid -->
+    <section class="container section-pad">
+      <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:24px;">
+        <div>
+          <h2 class="text-headline-lg">Postingan Terbaru Komunitas</h2>
+          <p class="text-body-md text-muted js-feed-subtitle">Memuat data donasi barang dan laporan Lost &amp; Found...</p>
+        </div>
+        <a href="/create.html" class="text-label-lg" style="color:var(--color-primary);display:inline-flex;align-items:center;gap:6px;">
+          <span>Bagikan milik Anda</span>
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </a>
+      </div>
+
+      <div class="grid-cards-3 js-feed-grid"></div>
+    </section>
+
+    <!-- How It Works / Tentang Section -->
+    <section id="tentang" class="surface-strip">
+      <div class="container">
+        <div style="text-align:center;margin-bottom:24px;">
+          <h2 class="text-headline-lg">Tentang &amp; Cara Kerja Sirkula</h2>
+          <p class="text-body-md text-muted" style="margin-top:4px;">Platform komunitas untuk berbagi barang layak pakai dan mengembalikan barang hilang secara aman dalam empat langkah sederhana</p>
+        </div>
+        <div class="grid-steps-4">
+          <div class="card card-pad" style="background-color:var(--color-surface);box-shadow:none;flex-direction:row;align-items:flex-start;gap:14px;">
+            <span class="brand-mark" style="background-color:var(--color-primary-container);color:var(--color-on-primary-container);width:44px;height:44px;flex-shrink:0;">1</span>
+            <div>
+              <h3 class="text-title-md">Unggah Info</h3>
+              <p class="text-body-md text-muted" style="margin-top:4px;">Foto barang donasi atau barang temuan lengkap dengan lokasi.</p>
+            </div>
+          </div>
+          <div class="card card-pad" style="background-color:var(--color-surface);box-shadow:none;flex-direction:row;align-items:flex-start;gap:14px;">
+            <span class="brand-mark" style="background-color:var(--color-secondary-container);color:var(--color-on-secondary-container);width:44px;height:44px;flex-shrink:0;">2</span>
+            <div>
+              <h3 class="text-title-md">Ajukan Permintaan</h3>
+              <p class="text-body-md text-muted" style="margin-top:4px;">Warga memilih jumlah barang atau mengirim bukti klaim kepemilikan.</p>
+            </div>
+          </div>
+          <div class="card card-pad" style="background-color:var(--color-surface);box-shadow:none;flex-direction:row;align-items:flex-start;gap:14px;">
+            <span class="brand-mark" style="background-color:var(--color-tertiary-container);color:var(--color-on-tertiary-container);width:44px;height:44px;flex-shrink:0;">3</span>
+            <div>
+              <h3 class="text-title-md">Konfirmasi Pemilik</h3>
+              <p class="text-body-md text-muted" style="margin-top:4px;">Pemilik menyetujui permintaan dan menyepakati jadwal jemput.</p>
+            </div>
+          </div>
+          <div class="card card-pad" style="background-color:var(--color-surface);box-shadow:none;flex-direction:row;align-items:flex-start;gap:14px;">
+            <span class="brand-mark" style="background-color:var(--color-primary-container);color:var(--color-on-primary-container);width:44px;height:44px;flex-shrink:0;">4</span>
+            <div>
+              <h3 class="text-title-md">Serah Terima Selesai</h3>
+              <p class="text-body-md text-muted" style="margin-top:4px;">Barang diterima langsung dan tercatat sebagai dampak komunitas.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="text-body-md text-muted">© 2026 Sirkula — Platform Donasi Barang Layak Pakai &amp; Lost &amp; Found</p>
+      <p class="text-label-md text-muted">Komunitas Cikarang &amp; Bekasi</p>
+    </div>
+  </footer>
+
+  <script src="/js/api.js"></script>
+  <script>
+    (function () {
+      const { ICONS, apiFetch, escapeHtml, formatCondition, formatDate, getUser, renderNavbar } = window.Sirkula;
+      const urlParams = new URLSearchParams(window.location.search);
+      let activeFilter = urlParams.get('filter') || 'all';
+
+      renderNavbar('home');
+
+      const searchForm = document.querySelector('.js-search-form');
+      const searchInput = document.querySelector('.js-search-input');
+      const locationSelect = document.querySelector('.js-location-select');
+      const categorySelect = document.querySelector('.js-feed-category');
+      const pills = document.querySelectorAll('.js-filter-pill');
+      const feedGrid = document.querySelector('.js-feed-grid');
+      const subtitle = document.querySelector('.js-feed-subtitle');
+
+      async function loadFeedCategories() {
+        try {
+          let typeParam = '';
+          if (activeFilter === 'goods') typeParam = '?type=DONATION';
+          else if (activeFilter === 'found' || activeFilter === 'lost') typeParam = '?type=LOST_FOUND';
+
+          const res = await apiFetch(`/api/dashboard/categories${typeParam}`);
+          const cats = res.data || [];
+          const prev = categorySelect.value;
+          categorySelect.innerHTML = '<option value="all">Semua Kategori</option>' +
+            cats.map((c) => `<option value="${c.category_id}">${escapeHtml(c.category_name)}</option>`).join('');
+          if (cats.some((c) => String(c.category_id) === prev)) {
+            categorySelect.value = prev;
+          }
+        } catch (err) {
+          console.error('Gagal memuat kategori:', err);
+        }
+      }
+
+      function updatePills() {
+        pills.forEach((pill) => {
+          const isMatch = pill.getAttribute('data-filter') === activeFilter;
+          pill.classList.toggle('pill-btn-active', isMatch);
+        });
+      }
+
+      function renderDonationCard(item) {
+        const currentUser = getUser();
+        const isOwner = currentUser && Number(currentUser.user_id) === Number(item.user_id);
+        const img = item.image_url || '/images/donation-books.svg';
+        const condText = formatCondition(item.item_condition);
+        const detailHref = `/detail-donation.html?id=${item.listing_id}`;
+        const btnHtml = isOwner
+          ? `<a href="${detailHref}" class="btn btn-outline btn-full">Kelola / Edit Barang</a>`
+          : `<a href="${detailHref}" class="btn btn-secondary btn-full">Ajukan Permintaan</a>`;
+        return `
+          <article class="card">
+            <a href="${detailHref}" class="card-media">
+              <img src="${escapeHtml(img)}" alt="${escapeHtml(item.title)}">
+              <span class="badge badge-secondary card-media-badge">Donasi Barang</span>
+            </a>
+            <div class="card-body">
+              <div class="card-meta-row">
+                <span class="badge badge-primary">${escapeHtml(condText)}</span>
+                <span class="badge badge-secondary-soft font-mono">Stok: ${Number(item.quantity)}</span>
+              </div>
+              <h3 class="text-headline-md" style="margin-top:4px;">
+                <a href="${detailHref}">${escapeHtml(item.title)}</a>
+              </h3>
+              <p class="card-location">
+                <span style="color:var(--color-secondary);display:inline-flex;">${ICONS.location}</span>
+                <span>${escapeHtml(item.address)}${item.district ? `, ${escapeHtml(item.district)}` : ''}</span>
+              </p>
+              <div class="card-footer">
+                ${btnHtml}
+              </div>
+            </div>
+          </article>
+        `;
+      }
+
+      function renderLostFoundCard(item) {
+        const currentUser = getUser();
+        const isOwner = currentUser && Number(currentUser.user_id) === Number(item.user_id);
+        const isFound = item.report_type === 'FOUND';
+        const img = item.image_url || (isFound ? '/images/lostfound-bag.svg' : '/images/lostfound-wallet.svg');
+        const detailHref = `/detail-claim.html?id=${item.report_id}`;
+        const badgeCls = isFound ? 'badge-terracotta' : 'badge-tertiary-soft';
+        const badgeText = isFound ? 'Barang Ditemukan' : 'Barang Hilang';
+        const btnCls = isOwner ? 'btn-outline' : (isFound ? 'btn-tertiary' : 'btn-primary');
+        const btnText = isOwner ? 'Kelola / Edit Laporan' : (isFound ? 'Ajukan Klaim' : 'Beri Info Penemuan');
+
+        return `
+          <article class="card">
+            <a href="${detailHref}" class="card-media">
+              <img src="${escapeHtml(img)}" alt="${escapeHtml(item.item_name)}">
+              <span class="badge ${badgeCls} card-media-badge">${badgeText}</span>
+            </a>
+            <div class="card-body">
+              <div class="card-meta-row">
+                <span class="badge badge-neutral">${escapeHtml(item.category_name)}</span>
+                <span class="font-mono text-muted" style="font-size:13px;display:inline-flex;align-items:center;gap:4px;">
+                  ${ICONS.calendar}
+                  <span>${formatDate(item.incident_date)}</span>
+                </span>
+              </div>
+              <h3 class="text-headline-md" style="margin-top:4px;">
+                <a href="${detailHref}">${escapeHtml(item.item_name)}</a>
+              </h3>
+              <p class="card-location">
+                <span style="color:var(--color-tertiary);display:inline-flex;">${ICONS.location}</span>
+                <span>${escapeHtml(item.address)}${item.district ? `, ${escapeHtml(item.district)}` : ''}</span>
+              </p>
+              <div class="card-footer">
+                <a href="${detailHref}" class="btn ${btnCls} btn-full">${btnText}</a>
+              </div>
+            </div>
+          </article>
+        `;
+      }
+
+      async function loadFeed() {
+        const q = searchInput.value.trim();
+        const loc = locationSelect.value;
+        const cat = categorySelect.value;
+        feedGrid.innerHTML = '<p class="text-body-md text-muted">Memuat postingan terbaru...</p>';
+
+        try {
+          const queries = [];
+          const qsDon = new URLSearchParams();
+          if (q) qsDon.set('search', q);
+          if (loc && loc !== 'all') qsDon.set('location', loc);
+          if (cat && cat !== 'all') qsDon.set('category', cat);
+
+          const qsLf = new URLSearchParams();
+          if (q) qsLf.set('search', q);
+          if (cat && cat !== 'all') qsLf.set('category', cat);
+          if (activeFilter === 'found') qsLf.set('type', 'FOUND');
+          if (activeFilter === 'lost') qsLf.set('type', 'LOST');
+
+          let donations = [];
+          let reports = [];
+
+          if (activeFilter === 'all' || activeFilter === 'goods') {
+            queries.push(
+              apiFetch(`/api/donations?${qsDon.toString()}`).then((r) => {
+                donations = r.data || [];
+              })
+            );
+          }
+
+          if (activeFilter === 'all' || activeFilter === 'found' || activeFilter === 'lost') {
+            queries.push(
+              apiFetch(`/api/lost-found?${qsLf.toString()}`).then((r) => {
+                reports = (r.data || []).filter((item) => {
+                  if (!loc || loc === 'all') return true;
+                  const text = `${item.address || ''} ${item.city || ''} ${item.district || ''}`.toLowerCase();
+                  return text.includes(loc.toLowerCase());
+                });
+              })
+            );
+          }
+
+          await Promise.all(queries);
+
+          const combined = [
+            ...donations.map((d) => ({ kind: 'donation', date: new Date(d.created_at).getTime(), item: d })),
+            ...reports.map((r) => ({ kind: 'lostfound', date: new Date(r.created_at).getTime(), item: r })),
+          ].sort((a, b) => b.date - a.date);
+
+          if (combined.length === 0) {
+            subtitle.textContent = 'Belum ada postingan yang cocok dengan pencarian Anda.';
+            feedGrid.innerHTML = `
+              <div class="empty-state" style="grid-column:1/-1;">
+                <p class="text-title-md">Tidak ada barang ditemukan</p>
+                <p class="text-body-md text-muted">Coba ubah kata kunci atau buat postingan baru untuk komunitas.</p>
+                <a href="/create.html" class="btn btn-primary">Buat Postingan</a>
+              </div>
+            `;
+            return;
+          }
+
+          subtitle.textContent = `Menampilkan ${combined.length} postingan aktif dari warga dan mitra sekitar Anda`;
+          feedGrid.innerHTML = combined
+            .map((entry) => (entry.kind === 'donation' ? renderDonationCard(entry.item) : renderLostFoundCard(entry.item)))
+            .join('');
+        } catch (err) {
+          subtitle.textContent = 'Gagal memuat data dari server.';
+          feedGrid.innerHTML = `<div class="alert alert-error" style="grid-column:1/-1;">${escapeHtml(err.message)}</div>`;
+        }
+      }
+
+      pills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          activeFilter = pill.getAttribute('data-filter');
+          updatePills();
+          loadFeedCategories().then(loadFeed);
+        });
+      });
+
+      searchForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        loadFeed();
+      });
+
+      locationSelect.addEventListener('change', loadFeed);
+      categorySelect.addEventListener('change', loadFeed);
+
+      updatePills();
+      loadFeedCategories().then(loadFeed);
+    })();
+  </script>
+</body>
+</html>

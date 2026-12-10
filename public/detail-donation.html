@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sirkula — Detail Barang Donasi &amp; Pelacak Serah Terima</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600;700&family=Lato:wght@400;700&family=Source+Code+Pro:wght@600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main class="page-main section-pad">
+    <div class="container" style="display:flex;flex-direction:column;gap:28px;">
+      <div>
+        <a href="/index.html" class="text-label-lg text-muted" style="display:inline-flex;align-items:center;gap:6px;">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+          <span>Kembali ke Beranda</span>
+        </a>
+      </div>
+
+      <div class="alert alert-error is-hidden js-detail-error" role="alert"></div>
+
+      <div class="grid-detail-12 js-detail-layout">
+        <!-- Left Column: Gallery, Donor Profile, Specs, Map -->
+        <div style="display:flex;flex-direction:column;gap:24px;">
+          <div class="card">
+            <div class="card-media card-media-wide">
+              <img src="/images/donation-books.svg" alt="Foto barang donasi" class="js-main-photo">
+              <span class="badge badge-secondary card-media-badge">Donasi Barang</span>
+            </div>
+            <div class="thumb-strip js-thumb-strip is-hidden"></div>
+          </div>
+
+          <!-- Donor Profile Card -->
+          <div class="card card-pad js-donor-card" style="flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;">
+            <div style="display:flex;align-items:center;gap:14px;">
+              <span class="user-avatar-badge js-donor-initials" style="width:52px;height:52px;font-size:18px;">RK</span>
+              <div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <h2 class="text-title-lg js-donor-name">Memuat...</h2>
+                  <span style="color:var(--color-primary);display:inline-flex;" title="Akun Terverifikasi">
+                    <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
+                  </span>
+                </div>
+                <p class="text-body-md text-muted js-donor-meta">Anggota komunitas Sirkula</p>
+              </div>
+            </div>
+            <span class="badge badge-primary font-mono js-donor-phone">-</span>
+          </div>
+
+          <!-- Specs Table -->
+          <div class="card card-pad">
+            <h2 class="text-headline-md" style="margin-bottom:12px;">Spesifikasi Barang Donasi</h2>
+            <dl class="spec-list">
+              <div class="spec-row">
+                <dt class="text-label-lg text-muted">Kondisi Barang</dt>
+                <dd class="text-body-md js-spec-condition">-</dd>
+              </div>
+              <div class="spec-row">
+                <dt class="text-label-lg text-muted">Jumlah Tersedia</dt>
+                <dd class="font-mono text-body-md js-spec-qty">-</dd>
+              </div>
+              <div class="spec-row">
+                <dt class="text-label-lg text-muted">Kategori</dt>
+                <dd class="text-body-md js-spec-category">-</dd>
+              </div>
+            </dl>
+          </div>
+
+          <!-- Pickup Location Map Preview -->
+          <div class="card card-pad" style="gap:12px;">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+              <h2 class="text-headline-md">Lokasi Pengambilan</h2>
+              <span class="text-body-md text-muted js-spec-address">-</span>
+            </div>
+            <div class="map-box">
+              <img src="/images/map-preview.svg" alt="Peta lokasi pengambilan">
+              <div class="map-pin-overlay">
+                <span class="map-pin-badge">
+                  <span style="color:var(--color-secondary);display:inline-flex;">
+                    <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                  </span>
+                  <span class="js-map-district">Cikarang, Bekasi</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Sticky Request Panel -->
+        <aside class="card card-pad sticky-aside" style="gap:16px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span class="badge badge-primary js-status-badge">Tersedia</span>
+            <span class="badge badge-secondary-soft js-cond-badge">Kondisi: -</span>
+          </div>
+
+          <h1 class="text-headline-lg js-item-title">Memuat detail barang...</h1>
+          <p class="text-body-md text-muted js-item-desc"></p>
+
+          <form class="form-stack js-request-form">
+            <div class="form-field">
+              <span class="form-label">Jumlah yang Diajukan</span>
+              <div class="qty-control">
+                <button type="button" class="qty-btn js-req-minus" aria-label="Kurangi jumlah">
+                  <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14"/></svg>
+                </button>
+                <span class="font-mono text-title-md js-req-qty">1 Unit</span>
+                <button type="button" class="qty-btn js-req-plus" aria-label="Tambah jumlah">
+                  <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <label class="form-field">
+              <span class="form-label">Pesan untuk Pemilik</span>
+              <textarea name="message" rows="3" placeholder="Sampaikan keperluan atau perkiraan waktu pengambilan..." class="form-textarea"></textarea>
+            </label>
+
+            <button type="submit" class="btn btn-primary btn-lg btn-full js-submit-req-btn">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+              <span>Ajukan Permintaan</span>
+            </button>
+          </form>
+
+          <div class="alert alert-success is-hidden js-req-success" role="status"></div>
+          <div class="alert alert-error is-hidden js-req-error" role="alert"></div>
+
+          <!-- Post-confirmation card (only user & status) -->
+          <div class="card card-pad is-hidden js-req-confirmed-card" style="background-color:var(--color-surface-low);box-shadow:none;gap:8px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="user-avatar-badge js-confirmed-initials" style="width:40px;height:40px;">U</span>
+              <div>
+                <p class="text-title-md js-confirmed-user">-</p>
+                <p class="text-label-md text-muted js-confirmed-status">-</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Owner Edit Form (only visible to item owner) -->
+          <form class="form-stack is-hidden js-owner-edit-form">
+            <h2 class="text-headline-md">Edit Barang Donasi</h2>
+            <label class="form-field">
+              <span class="form-label">Judul Barang</span>
+              <input type="text" name="title" required class="form-input">
+            </label>
+            <label class="form-field">
+              <span class="form-label">Deskripsi</span>
+              <textarea name="description" rows="3" required class="form-textarea"></textarea>
+            </label>
+            <div class="grid-2-col-equal">
+              <label class="form-field">
+                <span class="form-label">Stok Tersedia</span>
+                <input type="number" name="quantity" min="0" required class="form-input font-mono">
+              </label>
+              <label class="form-field">
+                <span class="form-label">Kondisi</span>
+                <select name="item_condition" class="form-select">
+                  <option value="BARU">Baru</option>
+                  <option value="LAYAK_PAKAI_90">Layak Pakai 90%</option>
+                  <option value="LAYAK_PAKAI_80">Layak Pakai 80%</option>
+                </select>
+              </label>
+            </div>
+            <label class="form-field">
+              <span class="form-label">Status</span>
+              <select name="status" class="form-select">
+                <option value="AVAILABLE">Tersedia</option>
+                <option value="RESERVED">Dipesan</option>
+                <option value="COMPLETED">Selesai Didonasikan</option>
+              </select>
+            </label>
+            <label class="form-field">
+              <span class="form-label">Alamat Pengambilan</span>
+              <input type="text" name="address" required class="form-input">
+            </label>
+            <button type="submit" class="btn btn-primary btn-lg btn-full js-owner-save-btn">Simpan Perubahan</button>
+            <a href="/dashboard.html" class="btn btn-outline btn-full">Kelola Permintaan di Dashboard</a>
+          </form>
+        </aside>
+      </div>
+
+      <!-- Bottom Visual Stepper Card: Handover Lifecycle -->
+      <section class="card card-pad js-stepper-section" style="gap:20px;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+          <div>
+            <h2 class="text-headline-md">Pelacak Proses Serah Terima</h2>
+            <p class="text-body-md text-muted js-tracker-subtitle">Status pengajuan permintaan donasi secara real-time</p>
+          </div>
+          <span class="badge badge-primary js-tracker-badge">Belum Diajukan</span>
+        </div>
+
+        <ol class="stepper-grid js-stepper-grid">
+          <li class="step-card" data-step="1">
+            <span class="step-circle">1</span>
+            <div>
+              <p class="text-label-md text-muted js-step-label">Menunggu</p>
+              <h3 class="text-title-md">Permintaan Diajukan</h3>
+              <p class="text-body-md text-muted" style="margin-top:2px;">Mengirim pengajuan jumlah &amp; pesan</p>
+            </div>
+          </li>
+          <li class="step-card" data-step="2">
+            <span class="step-circle">2</span>
+            <div>
+              <p class="text-label-md text-muted js-step-label">Menunggu</p>
+              <h3 class="text-title-md">Disetujui Pemilik</h3>
+              <p class="text-body-md text-muted" style="margin-top:2px;">Pemilik menyetujui permintaan Anda</p>
+            </div>
+          </li>
+          <li class="step-card" data-step="3">
+            <span class="step-circle">3</span>
+            <div>
+              <p class="text-label-md text-muted js-step-label">Menunggu</p>
+              <h3 class="text-title-md">Proses Serah Terima</h3>
+              <p class="text-body-md text-muted" style="margin-top:2px;">Jadwal temu di lokasi pengambilan</p>
+            </div>
+          </li>
+          <li class="step-card" data-step="4">
+            <span class="step-circle">4</span>
+            <div>
+              <p class="text-label-md text-muted js-step-label">Menunggu</p>
+              <h3 class="text-title-md">Serah Terima Selesai</h3>
+              <p class="text-body-md text-muted" style="margin-top:2px;">Barang diterima dengan baik</p>
+            </div>
+          </li>
+        </ol>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="text-body-md text-muted">© 2026 Sirkula — Platform Donasi Barang Layak Pakai &amp; Lost &amp; Found</p>
+      <p class="text-label-md text-muted">Komunitas Cikarang &amp; Bekasi</p>
+    </div>
+  </footer>
+
+  <script src="/js/api.js"></script>
+  <script>
+    (function () {
+      const { apiFetch, escapeHtml, formatCondition, getInitials, getToken, getUser, renderNavbar } = window.Sirkula;
+      renderNavbar('donations');
+
+      const params = new URLSearchParams(window.location.search);
+      const listingId = params.get('id');
+      const errorBanner = document.querySelector('.js-detail-error');
+
+      if (!listingId) {
+        errorBanner.textContent = 'ID barang donasi tidak ditemukan pada URL.';
+        errorBanner.classList.remove('is-hidden');
+        return;
+      }
+
+      let maxQty = 1;
+      let reqQty = 1;
+      let currentItem = null;
+
+      function updateStepper(myReq) {
+        const badge = document.querySelector('.js-tracker-badge');
+        const sub = document.querySelector('.js-tracker-subtitle');
+        const steps = document.querySelectorAll('.js-stepper-grid .step-card');
+
+        let activeStep = 0;
+        let labelText = 'Belum Diajukan';
+        if (myReq) {
+          sub.textContent = `ID Transaksi #SRK-REQ-${myReq.request_id}`;
+          if (myReq.request_status === 'REJECTED') {
+            labelText = 'Permintaan Ditolak';
+            activeStep = 1;
+          } else if (myReq.handover_status === 'COMPLETED') {
+            labelText = 'Serah Terima Selesai';
+            activeStep = 5;
+          } else if (myReq.request_status === 'APPROVED') {
+            labelText = 'Tahap Aktif: Siap Serah Terima';
+            activeStep = 3;
+          } else {
+            labelText = 'Menunggu Persetujuan Pemilik';
+            activeStep = 2;
+          }
+        }
+        badge.textContent = labelText;
+
+        steps.forEach((card, idx) => {
+          const stepNum = idx + 1;
+          const circle = card.querySelector('.step-circle');
+          const lbl = card.querySelector('.js-step-label');
+          card.classList.remove('step-card-done', 'step-card-active');
+          circle.classList.remove('step-circle-active');
+
+          if (stepNum < activeStep) {
+            card.classList.add('step-card-done');
+            circle.classList.add('step-circle-active');
+            lbl.textContent = 'Selesai';
+          } else if (stepNum === activeStep) {
+            card.classList.add('step-card-active');
+            circle.classList.add('step-circle-active');
+            lbl.textContent = 'Aktif Saat Ini';
+          } else {
+            lbl.textContent = 'Menunggu';
+          }
+        });
+      }
+
+      async function loadDetail() {
+        try {
+          const res = await apiFetch(`/api/donations/${listingId}`);
+          const item = res.data;
+          currentItem = item;
+          maxQty = Math.max(1, Number(item.quantity));
+
+          const images = (item.images && item.images.length > 0)
+            ? item.images.map((i) => i.image_url)
+            : ['/images/donation-books.svg'];
+
+          const mainPhoto = document.querySelector('.js-main-photo');
+          mainPhoto.src = images[0];
+          mainPhoto.alt = item.title;
+
+          const thumbStrip = document.querySelector('.js-thumb-strip');
+          if (images.length > 1) {
+            thumbStrip.classList.remove('is-hidden');
+            thumbStrip.innerHTML = images
+              .map((url, idx) => `
+                <button type="button" class="thumb-btn ${idx === 0 ? 'thumb-btn-active' : ''}" data-url="${escapeHtml(url)}">
+                  <img src="${escapeHtml(url)}" alt="Foto ${idx + 1}">
+                </button>
+              `)
+              .join('');
+            thumbStrip.querySelectorAll('.thumb-btn').forEach((btn) => {
+              btn.addEventListener('click', () => {
+                mainPhoto.src = btn.getAttribute('data-url');
+                thumbStrip.querySelectorAll('.thumb-btn').forEach((b) => b.classList.toggle('thumb-btn-active', b === btn));
+              });
+            });
+          }
+
+          document.querySelector('.js-donor-initials').textContent = getInitials(item.donor_name);
+          document.querySelector('.js-donor-name').textContent = item.donor_name;
+          document.querySelector('.js-donor-meta').textContent = `${item.donor_total_posts || 1} barang dibagikan di ${item.district || item.city}`;
+          document.querySelector('.js-donor-phone').textContent = item.donor_phone || 'Kontak via Sirkula';
+
+          const condText = formatCondition(item.item_condition);
+          document.querySelector('.js-spec-condition').textContent = condText;
+          document.querySelector('.js-spec-qty').textContent = `${item.quantity} Unit`;
+          document.querySelector('.js-spec-category').textContent = `Donasi Barang • ${item.category_name}`;
+          document.querySelector('.js-spec-address').textContent = item.address;
+          document.querySelector('.js-map-district').textContent = `${item.district || 'Cikarang'}, ${item.city || 'Bekasi'}`;
+
+          const statusMap = {
+            AVAILABLE: { text: 'Tersedia', cls: 'badge-primary' },
+            RESERVED: { text: 'Dipesan', cls: 'badge-tertiary-soft' },
+            COMPLETED: { text: 'Selesai', cls: 'badge-neutral' },
+          };
+          const st = statusMap[item.status] || statusMap.AVAILABLE;
+          const statusBadge = document.querySelector('.js-status-badge');
+          statusBadge.textContent = st.text;
+          statusBadge.className = `badge ${st.cls} js-status-badge`;
+
+          document.querySelector('.js-cond-badge').textContent = `Kondisi: ${condText}`;
+          document.querySelector('.js-item-title').textContent = item.title;
+          document.querySelector('.js-item-desc').textContent = item.description;
+
+          const user = getUser();
+          const isOwner = user && Number(user.user_id) === Number(item.user_id);
+          const reqForm = document.querySelector('.js-request-form');
+          const ownerForm = document.querySelector('.js-owner-edit-form');
+          const donorCard = document.querySelector('.js-donor-card');
+          const stepperSection = document.querySelector('.js-stepper-section');
+          const confirmedCard = document.querySelector('.js-req-confirmed-card');
+          const submitBtn = document.querySelector('.js-submit-req-btn');
+
+          if (isOwner) {
+            reqForm.classList.add('is-hidden');
+            confirmedCard.classList.add('is-hidden');
+            donorCard.classList.add('is-hidden');
+            stepperSection.classList.add('is-hidden');
+            ownerForm.classList.remove('is-hidden');
+
+            ownerForm.title.value = item.title || '';
+            ownerForm.description.value = item.description || '';
+            ownerForm.quantity.value = item.quantity ?? 1;
+            ownerForm.item_condition.value = item.item_condition || 'LAYAK_PAKAI_90';
+            ownerForm.status.value = item.status || 'AVAILABLE';
+            ownerForm.address.value = item.address || '';
+          } else {
+            ownerForm.classList.add('is-hidden');
+            donorCard.classList.remove('is-hidden');
+            stepperSection.classList.remove('is-hidden');
+
+            if (item.my_request) {
+              reqForm.classList.add('is-hidden');
+              confirmedCard.classList.remove('is-hidden');
+              document.querySelector('.js-confirmed-initials').textContent = getInitials(user ? user.name : 'U');
+              document.querySelector('.js-confirmed-user').textContent = user ? user.name : 'Pengguna';
+              const reqStatusLabel = item.my_request.handover_status === 'COMPLETED'
+                ? 'Serah Terima Selesai'
+                : item.my_request.request_status === 'APPROVED'
+                  ? 'Disetujui Pemilik'
+                  : item.my_request.request_status === 'REJECTED'
+                    ? 'Permintaan Ditolak'
+                    : 'Permintaan Terkirim (Menunggu Persetujuan)';
+              document.querySelector('.js-confirmed-status').textContent = `${reqStatusLabel} • ${item.my_request.quantity_requested} Unit`;
+            } else {
+              confirmedCard.classList.add('is-hidden');
+              reqForm.classList.remove('is-hidden');
+              if (item.status !== 'AVAILABLE' || item.quantity < 1) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Barang Sudah Dipesan / Selesai';
+              }
+            }
+          }
+
+          updateStepper(item.my_request);
+        } catch (err) {
+          errorBanner.textContent = err.message;
+          errorBanner.classList.remove('is-hidden');
+        }
+      }
+
+      document.querySelector('.js-req-minus').addEventListener('click', () => {
+        if (reqQty > 1) {
+          reqQty -= 1;
+          document.querySelector('.js-req-qty').textContent = `${reqQty} Unit`;
+        }
+      });
+
+      document.querySelector('.js-req-plus').addEventListener('click', () => {
+        if (reqQty < maxQty) {
+          reqQty += 1;
+          document.querySelector('.js-req-qty').textContent = `${reqQty} Unit`;
+        }
+      });
+
+      const form = document.querySelector('.js-request-form');
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!getToken()) {
+          window.location.href = `/auth.html?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+          return;
+        }
+
+        const btn = document.querySelector('.js-submit-req-btn');
+        const okBox = document.querySelector('.js-req-success');
+        const errBox = document.querySelector('.js-req-error');
+        okBox.classList.add('is-hidden');
+        errBox.classList.add('is-hidden');
+
+        btn.disabled = true;
+        try {
+          const res = await apiFetch(`/api/donations/${listingId}/request`, {
+            method: 'POST',
+            body: JSON.stringify({
+              quantity_requested: reqQty,
+              message: form.message.value.trim(),
+            }),
+          });
+          okBox.textContent = res.message;
+          okBox.classList.remove('is-hidden');
+          await loadDetail();
+        } catch (err) {
+          errBox.textContent = err.message;
+          errBox.classList.remove('is-hidden');
+        } finally {
+          if (currentItem && currentItem.status === 'AVAILABLE') {
+            btn.disabled = false;
+          }
+        }
+      });
+
+      const ownerForm = document.querySelector('.js-owner-edit-form');
+      ownerForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const saveBtn = document.querySelector('.js-owner-save-btn');
+        const okBox = document.querySelector('.js-req-success');
+        const errBox = document.querySelector('.js-req-error');
+        okBox.classList.add('is-hidden');
+        errBox.classList.add('is-hidden');
+
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Menyimpan...';
+        try {
+          const res = await apiFetch(`/api/donations/${listingId}`, {
+            method: 'PATCH',
+            body: JSON.stringify({
+              title: ownerForm.title.value.trim(),
+              description: ownerForm.description.value.trim(),
+              quantity: Number(ownerForm.quantity.value),
+              item_condition: ownerForm.item_condition.value,
+              status: ownerForm.status.value,
+              address: ownerForm.address.value.trim(),
+            }),
+          });
+          okBox.textContent = res.message;
+          okBox.classList.remove('is-hidden');
+          await loadDetail();
+        } catch (err) {
+          errBox.textContent = err.message;
+          errBox.classList.remove('is-hidden');
+        } finally {
+          saveBtn.disabled = false;
+          saveBtn.textContent = 'Simpan Perubahan';
+        }
+      });
+
+      loadDetail();
+    })();
+  </script>
+</body>
+</html>

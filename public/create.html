@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sirkula — Buat Postingan Baru</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600;700&family=Lato:wght@400;700&family=Source+Code+Pro:wght@600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main class="page-main section-pad">
+    <div class="container container-narrow">
+      <div style="margin-bottom:24px;">
+        <a href="/index.html" class="text-label-lg text-muted" style="display:inline-flex;align-items:center;gap:6px;margin-bottom:8px;">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+          <span>Kembali ke Beranda</span>
+        </a>
+        <h1 class="text-headline-lg">Buat Postingan Baru</h1>
+        <p class="text-body-md text-muted" style="margin-top:4px;">Pilih jenis postingan dan lengkapi detail agar warga sekitar dapat segera merespons.</p>
+      </div>
+
+      <!-- Top 3-Tab Segmented Control -->
+      <div role="tablist" aria-label="Jenis postingan" class="tab-bar tab-bar-3" style="margin-bottom:24px;">
+        <button type="button" role="tab" aria-selected="true" data-mode="goods" class="tab-btn tab-btn-active js-post-tab">
+          Donasi Barang
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-mode="found" class="tab-btn js-post-tab">
+          Barang Ditemukan
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-mode="lost" class="tab-btn js-post-tab">
+          Barang Hilang
+        </button>
+      </div>
+
+      <!-- Main Form Card -->
+      <form class="card card-pad form-stack js-create-form" enctype="multipart/form-data">
+        <div class="alert alert-error is-hidden js-create-error" role="alert"></div>
+        <div class="alert alert-success is-hidden js-create-success" role="status"></div>
+
+        <!-- Photo Upload Zone -->
+        <div class="form-field">
+          <span class="form-label">Foto Barang</span>
+          <label class="dropzone">
+            <span class="brand-mark" style="width:48px;height:48px;border-radius:9999px;background-color:var(--color-primary-container);color:var(--color-on-primary-container);">
+              <svg class="icon-svg icon-svg-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+            </span>
+            <div>
+              <p class="text-title-md">Klik untuk memilih foto barang</p>
+              <p class="text-body-md text-muted" style="margin-top:2px;">Format JPG, PNG, atau WEBP maksimal 5 MB per foto (maks. 4 foto)</p>
+            </div>
+            <input type="file" name="images" accept="image/*" multiple class="sr-only js-file-input">
+          </label>
+          <div class="preview-grid is-hidden js-preview-grid"></div>
+        </div>
+
+        <!-- Title -->
+        <label class="form-field">
+          <span class="form-label js-title-label">Judul Postingan</span>
+          <input type="text" name="title" required placeholder="Contoh: Buku Algoritma Pemrograman &amp; Tas Ransel Laptop" class="form-input">
+        </label>
+
+        <!-- Description -->
+        <label class="form-field">
+          <span class="form-label">Deskripsi Lengkap</span>
+          <textarea name="description" rows="3" required placeholder="Jelaskan kondisi barang, kelengkapan, ukuran, atau ciri khusus..." class="form-textarea"></textarea>
+        </label>
+
+        <!-- Quantity / Incident Date + Category Dropdown -->
+        <div class="grid-2-col-equal">
+          <div class="form-field js-qty-group">
+            <span class="form-label">Jumlah Tersedia</span>
+            <div class="qty-control">
+              <button type="button" class="qty-btn js-qty-minus" aria-label="Kurangi jumlah">
+                <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14"/></svg>
+              </button>
+              <span class="font-mono text-title-md js-qty-display">1 Unit</span>
+              <button type="button" class="qty-btn js-qty-plus" aria-label="Tambah jumlah">
+                <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <label class="form-field is-hidden js-date-group">
+            <span class="form-label">Tanggal Kejadian</span>
+            <input type="date" name="incident_date" class="form-input">
+          </label>
+
+          <label class="form-field">
+            <span class="form-label">Kategori Barang</span>
+            <select name="category_id" required class="form-select js-category-select">
+              <option value="">Memuat kategori...</option>
+            </select>
+          </label>
+        </div>
+
+        <!-- Item Condition Section (Only for DONATION) -->
+        <section class="card card-pad js-condition-section" style="background-color:rgba(230,244,241,0.55);box-shadow:none;gap:12px;">
+          <h2 class="text-headline-md">Kondisi Barang</h2>
+          <div class="form-field">
+            <span class="form-label">Pilih Kondisi Kelayakan</span>
+            <div class="card-meta-row" role="group" aria-label="Pilih kondisi barang">
+              <button type="button" data-cond="BARU" class="pill-btn pill-btn-secondary-active js-cond-chip">Baru</button>
+              <button type="button" data-cond="LAYAK_PAKAI_90" class="pill-btn js-cond-chip">Layak Pakai 90%</button>
+              <button type="button" data-cond="LAYAK_PAKAI_80" class="pill-btn js-cond-chip">Layak Pakai 80%</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Location Address, District & City -->
+        <div class="grid-2-col-equal">
+          <label class="form-field">
+            <span class="form-label js-address-label">Alamat Lokasi Pengambilan</span>
+            <input type="text" name="address" required placeholder="Contoh: Jl. Niaga Raya No. 18" class="form-input">
+          </label>
+          <label class="form-field">
+            <span class="form-label">Kecamatan / Area</span>
+            <input type="text" name="district" placeholder="Contoh: Cikarang Baru" class="form-input">
+          </label>
+        </div>
+
+        <label class="form-field">
+          <span class="form-label">Kota / Kabupaten</span>
+          <input type="text" name="city" value="Bekasi" placeholder="Contoh: Bekasi, Jakarta, Bandung..." class="form-input">
+        </label>
+
+        <div class="map-box">
+          <img src="/images/map-preview.svg" alt="Pratinjau peta lokasi Cikarang dan Bekasi">
+          <div class="map-pin-overlay">
+            <span class="map-pin-badge">
+              <span style="color:var(--color-primary);display:inline-flex;">
+                <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+              </span>
+              <span class="js-map-pin-text">Cikarang Baru, Bekasi</span>
+            </span>
+          </div>
+        </div>
+
+        <div style="padding-top:12px;border-top:1px solid var(--color-outline-variant);display:flex;flex-wrap:wrap;justify-content:flex-end;gap:12px;">
+          <a href="/index.html" class="btn btn-outline btn-lg">Batal</a>
+          <button type="submit" class="btn btn-primary btn-lg js-publish-btn">Publikasikan Sekarang</button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="text-body-md text-muted">© 2026 Sirkula — Platform Donasi Barang Layak Pakai &amp; Lost &amp; Found</p>
+      <p class="text-label-md text-muted">Komunitas Cikarang &amp; Bekasi</p>
+    </div>
+  </footer>
+
+  <script src="/js/api.js"></script>
+  <script>
+    (function () {
+      const { apiFetch, escapeHtml, renderNavbar, requireAuth } = window.Sirkula;
+      renderNavbar('');
+      if (!requireAuth()) return;
+
+      const params = new URLSearchParams(window.location.search);
+      let mode = params.get('mode') || 'goods';
+      let qty = 1;
+      let selectedCondition = 'BARU';
+
+      const tabs = document.querySelectorAll('.js-post-tab');
+      const condSection = document.querySelector('.js-condition-section');
+      const qtyGroup = document.querySelector('.js-qty-group');
+      const dateGroup = document.querySelector('.js-date-group');
+      const categorySelect = document.querySelector('.js-category-select');
+      const titleLabel = document.querySelector('.js-title-label');
+      const addressLabel = document.querySelector('.js-address-label');
+      const form = document.querySelector('.js-create-form');
+      const fileInput = document.querySelector('.js-file-input');
+      const previewGrid = document.querySelector('.js-preview-grid');
+      const errorBox = document.querySelector('.js-create-error');
+      const successBox = document.querySelector('.js-create-success');
+      const publishBtn = document.querySelector('.js-publish-btn');
+      const mapPinText = document.querySelector('.js-map-pin-text');
+
+      form.incident_date.value = new Date().toISOString().slice(0, 10);
+
+      form.district.addEventListener('input', () => {
+        const dist = form.district.value.trim() || 'Area';
+        const city = form.city.value.trim() || 'Indonesia';
+        mapPinText.textContent = `${dist}, ${city}`;
+      });
+      form.city.addEventListener('input', () => {
+        const dist = form.district.value.trim() || 'Area';
+        const city = form.city.value.trim() || 'Indonesia';
+        mapPinText.textContent = `${dist}, ${city}`;
+      });
+
+      async function loadCategories(catType) {
+        categorySelect.innerHTML = '<option value="">Memuat kategori...</option>';
+        try {
+          const res = await apiFetch(`/api/dashboard/categories?type=${catType}`);
+          const cats = res.data || [];
+          categorySelect.innerHTML = cats
+            .map((c) => `<option value="${c.category_id}">${escapeHtml(c.category_name)}</option>`)
+            .join('');
+        } catch (err) {
+          categorySelect.innerHTML = '<option value="">Gagal memuat kategori</option>';
+        }
+      }
+
+      function applyMode(nextMode) {
+        mode = nextMode;
+        tabs.forEach((t) => {
+          const active = t.getAttribute('data-mode') === mode;
+          t.setAttribute('aria-selected', String(active));
+          t.classList.toggle('tab-btn-active', active);
+        });
+
+        const isGoods = mode === 'goods';
+        condSection.classList.toggle('is-hidden', !isGoods);
+        qtyGroup.classList.toggle('is-hidden', !isGoods);
+        dateGroup.classList.toggle('is-hidden', isGoods);
+
+        titleLabel.textContent = isGoods ? 'Judul Postingan Donasi' : 'Nama Barang (Hilang / Ditemukan)';
+        addressLabel.textContent = isGoods ? 'Alamat Lokasi Pengambilan' : 'Lokasi Kejadian / Penemuan';
+
+        loadCategories(isGoods ? 'DONATION' : 'LOST_FOUND');
+      }
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => applyMode(tab.getAttribute('data-mode')));
+      });
+
+      document.querySelectorAll('.js-cond-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          selectedCondition = chip.getAttribute('data-cond');
+          document.querySelectorAll('.js-cond-chip').forEach((c) => {
+            c.classList.toggle('pill-btn-secondary-active', c === chip);
+          });
+        });
+      });
+
+      document.querySelector('.js-qty-minus').addEventListener('click', () => {
+        if (qty > 1) {
+          qty -= 1;
+          document.querySelector('.js-qty-display').textContent = `${qty} Unit`;
+        }
+      });
+
+      document.querySelector('.js-qty-plus').addEventListener('click', () => {
+        qty += 1;
+        document.querySelector('.js-qty-display').textContent = `${qty} Unit`;
+      });
+
+      fileInput.addEventListener('change', () => {
+        const files = Array.from(fileInput.files || []).slice(0, 4);
+        if (files.length === 0) {
+          previewGrid.classList.add('is-hidden');
+          previewGrid.innerHTML = '';
+          return;
+        }
+        previewGrid.classList.remove('is-hidden');
+        previewGrid.innerHTML = files
+          .map((file) => `<div class="preview-thumb"><img src="${URL.createObjectURL(file)}" alt="${escapeHtml(file.name)}"></div>`)
+          .join('');
+      });
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        errorBox.classList.add('is-hidden');
+        successBox.classList.add('is-hidden');
+
+        const fd = new FormData();
+        const files = Array.from(fileInput.files || []).slice(0, 4);
+        files.forEach((f) => fd.append('images', f));
+
+        fd.append('category_id', form.category_id.value);
+        fd.append('description', form.description.value.trim());
+        fd.append('address', form.address.value.trim());
+        fd.append('city', form.city.value.trim() || 'Bekasi');
+        fd.append('district', form.district.value.trim() || '');
+
+        const isGoods = mode === 'goods';
+        let endpoint = '/api/donations';
+        if (isGoods) {
+          fd.append('title', form.title.value.trim());
+          fd.append('item_condition', selectedCondition);
+          fd.append('quantity', String(qty));
+        } else {
+          endpoint = '/api/lost-found';
+          fd.append('report_type', mode === 'found' ? 'FOUND' : 'LOST');
+          fd.append('item_name', form.title.value.trim());
+          fd.append('incident_date', form.incident_date.value);
+        }
+
+        publishBtn.disabled = true;
+        publishBtn.textContent = 'Mempublikasikan...';
+        try {
+          const res = await apiFetch(endpoint, { method: 'POST', body: fd });
+          successBox.textContent = res.message || 'Postingan berhasil dipublikasikan!';
+          successBox.classList.remove('is-hidden');
+
+          setTimeout(() => {
+            if (isGoods && res.data?.listing_id) {
+              window.location.href = `/detail-donation.html?id=${res.data.listing_id}`;
+            } else if (!isGoods && res.data?.report_id) {
+              window.location.href = `/detail-claim.html?id=${res.data.report_id}`;
+            } else {
+              window.location.href = '/dashboard.html';
+            }
+          }, 700);
+        } catch (err) {
+          errorBox.textContent = err.message;
+          errorBox.classList.remove('is-hidden');
+        } finally {
+          publishBtn.disabled = false;
+          publishBtn.textContent = 'Publikasikan Sekarang';
+        }
+      });
+
+      applyMode(['goods', 'found', 'lost'].includes(mode) ? mode : 'goods');
+    })();
+  </script>
+</body>
+</html>
