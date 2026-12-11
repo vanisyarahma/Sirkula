@@ -71,7 +71,7 @@ router.get('/summary', authenticateToken, async (req, res) => {
         d.created_at,
         c.category_name,
         l.address,
-        (SELECT li.image_url FROM listing_images li WHERE li.listing_id = d.listing_id ORDER BY li.image_id ASC LIMIT 1) AS image_url
+        (SELECT li.image_url FROM listing_images li WHERE li.listing_id = d.listing_id ORDER BY li.display_order ASC, li.image_id ASC LIMIT 1) AS image_url
       FROM donation_listings d
       JOIN categories c ON d.category_id = c.category_id
       JOIN locations l ON d.location_id = l.location_id
@@ -93,7 +93,7 @@ router.get('/summary', authenticateToken, async (req, res) => {
         r.created_at,
         c.category_name,
         l.address,
-        (SELECT lfi.image_url FROM lost_found_images lfi WHERE lfi.report_id = r.report_id ORDER BY lfi.image_id ASC LIMIT 1) AS image_url
+        (SELECT lfi.image_url FROM lost_found_images lfi WHERE lfi.report_id = r.report_id ORDER BY lfi.display_order ASC, lfi.image_id ASC LIMIT 1) AS image_url
       FROM lost_found_reports r
       JOIN categories c ON r.category_id = c.category_id
       JOIN locations l ON r.location_id = l.location_id
@@ -109,6 +109,7 @@ router.get('/summary', authenticateToken, async (req, res) => {
       SELECT
         dr.request_id,
         dr.listing_id,
+        dr.requester_id,
         dr.quantity_requested,
         dr.message,
         dr.request_status,
@@ -117,10 +118,11 @@ router.get('/summary', authenticateToken, async (req, res) => {
         dl.status AS listing_status,
         u.name AS requester_name,
         u.phone AS requester_phone,
+        u.profile_photo AS requester_photo,
         h.handover_id,
         h.handover_status,
         h.handover_date,
-        (SELECT li.image_url FROM listing_images li WHERE li.listing_id = dl.listing_id ORDER BY li.image_id ASC LIMIT 1) AS image_url
+        (SELECT li.image_url FROM listing_images li WHERE li.listing_id = dl.listing_id ORDER BY li.display_order ASC, li.image_id ASC LIMIT 1) AS image_url
       FROM donation_requests dr
       JOIN donation_listings dl ON dr.listing_id = dl.listing_id
       JOIN users u ON dr.requester_id = u.user_id
@@ -137,6 +139,7 @@ router.get('/summary', authenticateToken, async (req, res) => {
       SELECT
         ic.claim_id,
         ic.report_id,
+        ic.claimant_id,
         ic.claim_description,
         ic.claim_status,
         ic.created_at,
@@ -145,7 +148,8 @@ router.get('/summary', authenticateToken, async (req, res) => {
         lr.status AS report_status,
         u.name AS claimant_name,
         u.phone AS claimant_phone,
-        (SELECT lfi.image_url FROM lost_found_images lfi WHERE lfi.report_id = lr.report_id ORDER BY lfi.image_id ASC LIMIT 1) AS image_url
+        u.profile_photo AS claimant_photo,
+        (SELECT lfi.image_url FROM lost_found_images lfi WHERE lfi.report_id = lr.report_id ORDER BY lfi.display_order ASC, lfi.image_id ASC LIMIT 1) AS image_url
       FROM item_claims ic
       JOIN lost_found_reports lr ON ic.report_id = lr.report_id
       JOIN users u ON ic.claimant_id = u.user_id
@@ -169,10 +173,11 @@ router.get('/summary', authenticateToken, async (req, res) => {
         dl.status AS listing_status,
         owner.name AS owner_name,
         owner.phone AS owner_phone,
+        owner.profile_photo AS owner_photo,
         h.handover_id,
         h.handover_status,
         h.handover_date,
-        (SELECT li.image_url FROM listing_images li WHERE li.listing_id = dl.listing_id ORDER BY li.image_id ASC LIMIT 1) AS image_url
+        (SELECT li.image_url FROM listing_images li WHERE li.listing_id = dl.listing_id ORDER BY li.display_order ASC, li.image_id ASC LIMIT 1) AS image_url
       FROM donation_requests dr
       JOIN donation_listings dl ON dr.listing_id = dl.listing_id
       JOIN users owner ON dl.user_id = owner.user_id
@@ -197,7 +202,8 @@ router.get('/summary', authenticateToken, async (req, res) => {
         lr.status AS report_status,
         owner.name AS owner_name,
         owner.phone AS owner_phone,
-        (SELECT lfi.image_url FROM lost_found_images lfi WHERE lfi.report_id = lr.report_id ORDER BY lfi.image_id ASC LIMIT 1) AS image_url
+        owner.profile_photo AS owner_photo,
+        (SELECT lfi.image_url FROM lost_found_images lfi WHERE lfi.report_id = lr.report_id ORDER BY lfi.display_order ASC, lfi.image_id ASC LIMIT 1) AS image_url
       FROM item_claims ic
       JOIN lost_found_reports lr ON ic.report_id = lr.report_id
       JOIN users owner ON lr.user_id = owner.user_id
@@ -219,6 +225,57 @@ router.get('/summary', authenticateToken, async (req, res) => {
       incomingRequests.filter((r) => r.request_status === 'PENDING' || r.handover_status === 'SCHEDULED').length +
       incomingClaims.filter((c) => c.claim_status === 'PENDING').length;
 
+    // Ringkasan terkelompok per postingan untuk Global History
+    const donationSummaryMap = new Map();
+    for (const r of incomingRequests) {
+      if (!donationSummaryMap.has(r.listing_id)) {
+        donationSummaryMap.set(r.listing_id, {
+          context_type: 'DONATION',
+          post_id: r.listing_id,
+          title: r.item_title,
+          image_url: r.image_url,
+          post_status: r.listing_status,
+          total_count: 0,
+          pending_count: 0,
+          scheduled_count: 0,
+          completed_count: 0,
+          latest_at: r.requested_at,
+        });
+      }
+      const entry = donationSummaryMap.get(r.listing_id);
+      entry.total_count += 1;
+      if (r.request_status === 'PENDING') entry.pending_count += 1;
+      if (r.request_status === 'APPROVED' && r.handover_status !== 'COMPLETED') entry.scheduled_count += 1;
+      if (r.handover_status === 'COMPLETED') entry.completed_count += 1;
+    }
+
+    const lfSummaryMap = new Map();
+    for (const c of incomingClaims) {
+      if (!lfSummaryMap.has(c.report_id)) {
+        lfSummaryMap.set(c.report_id, {
+          context_type: 'LOST_FOUND',
+          post_id: c.report_id,
+          title: c.item_name,
+          image_url: c.image_url,
+          post_status: c.report_status,
+          report_type: c.report_type,
+          total_count: 0,
+          pending_count: 0,
+          verified_count: 0,
+          latest_at: c.created_at,
+        });
+      }
+      const entry = lfSummaryMap.get(c.report_id);
+      entry.total_count += 1;
+      if (c.claim_status === 'PENDING') entry.pending_count += 1;
+      if (c.claim_status === 'VERIFIED') entry.verified_count += 1;
+    }
+
+    const incomingSummary = [
+      ...Array.from(donationSummaryMap.values()),
+      ...Array.from(lfSummaryMap.values()),
+    ].sort((a, b) => new Date(b.latest_at).getTime() - new Date(a.latest_at).getTime());
+
     return res.json({
       success: true,
       data: {
@@ -228,6 +285,7 @@ router.get('/summary', authenticateToken, async (req, res) => {
           resolved_lost_found: resolvedLostFound,
           incoming_count: activeIncomingCount,
         },
+        incoming_summary: incomingSummary,
         my_donations: myDonations,
         my_reports: myReports,
         incoming_requests: incomingRequests,

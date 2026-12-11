@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sirkula — Pesan Real-Time</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600;700&family=Lato:wght@400;700&family=Source+Code+Pro:wght@600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main class="page-main section-pad">
+    <div class="container" style="display:flex;flex-direction:column;gap:16px;">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+        <div>
+          <h1 class="text-headline-lg">Pesan &amp; Koordinasi</h1>
+          <p class="text-body-md text-muted">Komunikasi langsung terkait Donasi Barang dan Lost &amp; Found.</p>
+        </div>
+        <span class="badge badge-primary js-socket-status">Menghubungkan...</span>
+      </div>
+
+      <div class="alert alert-error is-hidden js-chat-error" role="alert"></div>
+
+      <div class="chat-shell">
+        <!-- Left Sidebar: Conversation List -->
+        <aside class="chat-sidebar">
+          <div style="padding:14px 16px;border-bottom:1px solid var(--color-outline-variant);background-color:var(--color-surface-lowest);">
+            <h2 class="text-title-md">Daftar Percakapan</h2>
+          </div>
+          <div class="chat-conv-list js-conv-list">
+            <p class="text-body-md text-muted" style="padding:16px;">Memuat percakapan...</p>
+          </div>
+        </aside>
+
+        <!-- Right Panel: Active Conversation -->
+        <section class="chat-main">
+          <div class="chat-header js-chat-header">
+            <div>
+              <p class="text-title-md js-active-user">Pilih percakapan</p>
+              <p class="text-label-md text-muted js-active-context">Klik salah satu percakapan di sebelah kiri untuk mulai berkirim pesan.</p>
+            </div>
+            <a href="#" class="btn btn-outline btn-sm is-hidden js-context-link">Lihat Barang</a>
+          </div>
+
+          <div class="chat-messages js-chat-messages">
+            <div class="empty-state" style="margin:auto;">
+              <p class="text-title-md">Belum ada percakapan dipilih</p>
+              <p class="text-body-md text-muted">Buka percakapan dari halaman detail Donasi, Lost &amp; Found, atau daftar di samping.</p>
+            </div>
+          </div>
+
+          <div class="text-label-md text-muted is-hidden js-typing-indicator" style="padding:4px 20px;background-color:var(--color-surface);">
+            Sedang mengetik...
+          </div>
+
+          <form class="chat-composer is-hidden js-chat-form">
+            <input type="text" name="message_text" required autocomplete="off" placeholder="Tulis pesan untuk koordinasi serah terima atau klaim..." class="form-input">
+            <button type="submit" class="btn btn-primary js-chat-send-btn">Kirim</button>
+          </form>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="text-body-md text-muted">© 2026 Sirkula — Platform Donasi Barang Layak Pakai &amp; Lost &amp; Found</p>
+      <p class="text-label-md text-muted">Komunitas Cikarang &amp; Bekasi</p>
+    </div>
+  </footer>
+
+  <script src="/js/api.js"></script>
+  <script>
+    (function () {
+      const { apiFetch, ensureSocketClient, escapeHtml, getAvatarUrl, getUser, renderNavbar, requireAuth } = window.Sirkula;
+      renderNavbar('');
+      if (!requireAuth()) return;
+
+      const currentUser = getUser();
+      const params = new URLSearchParams(window.location.search);
+      let activeConvId = params.get('conversationId') ? Number(params.get('conversationId')) : null;
+      const contextType = params.get('contextType');
+      const contextId = params.get('contextId');
+      const targetUserId = params.get('targetUserId');
+
+      const socketBadge = document.querySelector('.js-socket-status');
+      const errBox = document.querySelector('.js-chat-error');
+      const convListEl = document.querySelector('.js-conv-list');
+      const msgListEl = document.querySelector('.js-chat-messages');
+      const chatForm = document.querySelector('.js-chat-form');
+      const typingEl = document.querySelector('.js-typing-indicator');
+      const activeUserEl = document.querySelector('.js-active-user');
+      const activeCtxEl = document.querySelector('.js-active-context');
+      const contextLinkEl = document.querySelector('.js-context-link');
+
+      let socketRef = null;
+      let typingTimeout = null;
+      let conversations = [];
+
+      function showError(msg) {
+        errBox.textContent = msg;
+        errBox.classList.remove('is-hidden');
+      }
+
+      function clearError() {
+        errBox.classList.add('is-hidden');
+      }
+
+      function formatTime(ts) {
+        if (!ts) return '';
+        const d = new Date(ts);
+        if (Number.isNaN(d.getTime())) return '';
+        return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      }
+
+      function renderConversationList() {
+        if (conversations.length === 0) {
+          convListEl.innerHTML = '<p class="text-body-md text-muted" style="padding:16px;">Belum ada percakapan. Mulai chat dari halaman detail barang.</p>';
+          return;
+        }
+
+        convListEl.innerHTML = conversations
+          .map((c) => {
+            const active = Number(c.conversation_id) === Number(activeConvId);
+            const photo = c.other_user_photo || '/images/default-avatar.svg';
+            const badgeText = c.context_type === 'DONATION' ? 'Donasi' : 'Lost & Found';
+            const unread = Number(c.unread_count || 0);
+            return `
+              <button type="button" class="chat-conv-item ${active ? 'chat-conv-item-active' : ''} js-conv-btn" data-id="${c.conversation_id}">
+                <span class="user-avatar-badge" style="width:40px;height:40px;">
+                  <img src="${escapeHtml(photo)}" alt="${escapeHtml(c.other_user_name)}" class="user-avatar-img">
+                </span>
+                <div style="flex:1 1 auto;min-width:0;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                    <span class="text-title-md" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(c.other_user_name)}</span>
+                    ${unread > 0 ? `<span class="badge badge-terracotta font-mono">${unread}</span>` : ''}
+                  </div>
+                  <p class="text-label-md text-muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">[${badgeText}] ${escapeHtml(c.context_title || 'Barang')}</p>
+                  <p class="text-body-md text-muted" style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(c.last_message || 'Mulai percakapan...')}</p>
+                </div>
+              </button>
+            `;
+          })
+          .join('');
+      }
+
+      function appendMessageBubble(m) {
+        const existing = msgListEl.querySelector(`[data-msg-id="${m.message_id}"]`);
+        if (existing) return;
+
+        const isMine = Number(m.sender_id) === Number(currentUser.user_id);
+        const readStatus = isMine ? `<span class="js-read-flag">${m.is_read ? 'Dibaca' : 'Terkirim'}</span>` : '';
+        const div = document.createElement('div');
+        div.className = `chat-bubble-row ${isMine ? 'chat-bubble-mine' : 'chat-bubble-theirs'}`;
+        div.setAttribute('data-msg-id', String(m.message_id));
+        div.innerHTML = `
+          <div class="chat-bubble">${escapeHtml(m.message_text)}</div>
+          <div class="chat-meta font-mono">
+            <span>${formatTime(m.created_at)}</span>
+            ${readStatus}
+          </div>
+        `;
+        msgListEl.appendChild(div);
+        msgListEl.scrollTop = msgListEl.scrollHeight;
+      }
+
+      async function openConversation(convId) {
+        clearError();
+        if (activeConvId && socketRef && Number(activeConvId) !== Number(convId)) {
+          socketRef.emit('chat:leave', { conversation_id: activeConvId });
+        }
+        activeConvId = Number(convId);
+        renderConversationList();
+
+        try {
+          const res = await apiFetch(`/api/chat/conversations/${activeConvId}/messages`);
+          const { conversation, messages } = res.data;
+
+          activeUserEl.textContent = conversation.other_user_name;
+          const ctxLabel = conversation.context_type === 'DONATION' ? 'Donasi Barang' : 'Lost & Found';
+          activeCtxEl.textContent = `${ctxLabel} • ${conversation.context_title || ''}`;
+          contextLinkEl.href =
+            conversation.context_type === 'DONATION'
+              ? `/detail-donation.html?id=${conversation.context_id}`
+              : `/detail-claim.html?id=${conversation.context_id}`;
+          contextLinkEl.classList.remove('is-hidden');
+
+          msgListEl.innerHTML = '';
+          if (messages.length === 0) {
+            msgListEl.innerHTML = '<p class="text-body-md text-muted" style="margin:auto;">Belum ada pesan. Kirim pesan pertama Anda!</p>';
+          } else {
+            messages.forEach(appendMessageBubble);
+          }
+
+          chatForm.classList.remove('is-hidden');
+          typingEl.classList.add('is-hidden');
+
+          const convObj = conversations.find((c) => Number(c.conversation_id) === activeConvId);
+          if (convObj) {
+            convObj.unread_count = 0;
+            renderConversationList();
+          }
+
+          if (socketRef && socketRef.connected) {
+            socketRef.emit('chat:join', { conversation_id: activeConvId });
+          }
+        } catch (err) {
+          showError(err.message);
+        }
+      }
+
+      async function loadConversations() {
+        try {
+          const res = await apiFetch('/api/chat/conversations');
+          conversations = res.data || [];
+          renderConversationList();
+          if (activeConvId) {
+            await openConversation(activeConvId);
+          }
+        } catch (err) {
+          showError(err.message);
+        }
+      }
+
+      async function initContextIfNeeded() {
+        if (contextType && contextId) {
+          try {
+            const payload = {
+              context_type: contextType,
+              context_id: Number(contextId),
+            };
+            if (targetUserId) payload.target_user_id = Number(targetUserId);
+            const res = await apiFetch('/api/chat/conversations', {
+              method: 'POST',
+              body: JSON.stringify(payload),
+            });
+            activeConvId = res.data.conversation_id;
+          } catch (err) {
+            showError(err.message);
+          }
+        }
+        await loadConversations();
+      }
+
+      convListEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('.js-conv-btn');
+        if (!btn) return;
+        openConversation(btn.getAttribute('data-id'));
+      });
+
+      chatForm.message_text.addEventListener('input', () => {
+        if (!socketRef || !socketRef.connected || !activeConvId) return;
+        socketRef.emit('chat:typing', { conversation_id: activeConvId, is_typing: true });
+        clearTimeout(typingTimeout);
+        typingTimeout = setTimeout(() => {
+          if (socketRef && socketRef.connected && activeConvId) {
+            socketRef.emit('chat:typing', { conversation_id: activeConvId, is_typing: false });
+          }
+        }, 1200);
+      });
+
+      chatForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const text = chatForm.message_text.value.trim();
+        if (!text || !activeConvId) return;
+
+        const sendBtn = document.querySelector('.js-chat-send-btn');
+        sendBtn.disabled = true;
+
+        if (socketRef && socketRef.connected) {
+          socketRef.emit('chat:typing', { conversation_id: activeConvId, is_typing: false });
+          socketRef.emit('chat:send', { conversation_id: activeConvId, message_text: text }, (ack) => {
+            sendBtn.disabled = false;
+            if (ack && ack.success) {
+              chatForm.message_text.value = '';
+              if (msgListEl.querySelector('p')) msgListEl.innerHTML = '';
+              appendMessageBubble(ack.data);
+            } else {
+              showError((ack && ack.message) || 'Gagal mengirim pesan.');
+            }
+          });
+        } else {
+          try {
+            const res = await apiFetch(`/api/chat/conversations/${activeConvId}/messages`, {
+              method: 'POST',
+              body: JSON.stringify({ message_text: text }),
+            });
+            chatForm.message_text.value = '';
+            if (msgListEl.querySelector('p')) msgListEl.innerHTML = '';
+            appendMessageBubble(res.data);
+          } catch (err) {
+            showError(err.message);
+          } finally {
+            sendBtn.disabled = false;
+          }
+        }
+      });
+
+      ensureSocketClient((socket) => {
+        if (!socket) return;
+        socketRef = socket;
+
+        const updateBadge = (connected) => {
+          socketBadge.textContent = connected ? 'Real-Time Terhubung' : 'Terputus - Menyambung...';
+          socketBadge.className = `badge ${connected ? 'badge-primary' : 'badge-tertiary-soft'} js-socket-status`;
+        };
+
+        updateBadge(socket.connected);
+        socket.on('connect', () => {
+          updateBadge(true);
+          if (activeConvId) socket.emit('chat:join', { conversation_id: activeConvId });
+        });
+        socket.on('disconnect', () => updateBadge(false));
+        socket.on('connect_error', () => updateBadge(false));
+
+        socket.on('chat:error', (err) => {
+          if (err && err.message) showError(err.message);
+        });
+
+        socket.on('chat:message', (msg) => {
+          if (Number(msg.conversation_id) === Number(activeConvId)) {
+            if (msgListEl.querySelector('p')) msgListEl.innerHTML = '';
+            appendMessageBubble(msg);
+            if (Number(msg.sender_id) !== Number(currentUser.user_id)) {
+              socket.emit('chat:mark_read', { conversation_id: activeConvId });
+            }
+          } else {
+            loadConversations();
+          }
+        });
+
+        socket.on('chat:typing', (data) => {
+          if (Number(data.conversation_id) !== Number(activeConvId)) return;
+          if (data.is_typing) {
+            typingEl.textContent = `${data.name || 'Pengguna'} sedang mengetik...`;
+            typingEl.classList.remove('is-hidden');
+          } else {
+            typingEl.classList.add('is-hidden');
+          }
+        });
+
+        socket.on('chat:read', (data) => {
+          if (Number(data.conversation_id) !== Number(activeConvId)) return;
+          msgListEl.querySelectorAll('.js-read-flag').forEach((el) => {
+            el.textContent = 'Dibaca';
+          });
+        });
+
+        socket.on('chat:conversation_updated', () => {
+          loadConversations();
+        });
+      });
+
+      initContextIfNeeded();
+    })();
+  </script>
+</body>
+</html>

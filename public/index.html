@@ -65,11 +65,11 @@
       </div>
     </section>
 
-    <!-- Discovery Feed Grid -->
+    <!-- Active Posts Grid -->
     <section class="container section-pad">
       <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:24px;">
         <div>
-          <h2 class="text-headline-lg">Postingan Terbaru Komunitas</h2>
+          <h2 class="text-headline-lg">Postingan Aktif</h2>
           <p class="text-body-md text-muted js-feed-subtitle">Memuat data donasi barang dan laporan Lost &amp; Found...</p>
         </div>
         <a href="/create.html" class="text-label-lg" style="color:var(--color-primary);display:inline-flex;align-items:center;gap:6px;">
@@ -78,46 +78,17 @@
         </a>
       </div>
 
-      <div class="grid-cards-3 js-feed-grid"></div>
+      <div class="grid-cards-3 js-feed-active-grid"></div>
     </section>
 
-    <!-- How It Works / Tentang Section -->
-    <section id="tentang" class="surface-strip">
+    <!-- Completed Posts Grid -->
+    <section class="surface-strip js-completed-section is-hidden">
       <div class="container">
-        <div style="text-align:center;margin-bottom:24px;">
-          <h2 class="text-headline-lg">Tentang &amp; Cara Kerja Sirkula</h2>
-          <p class="text-body-md text-muted" style="margin-top:4px;">Platform komunitas untuk berbagi barang layak pakai dan mengembalikan barang hilang secara aman dalam empat langkah sederhana</p>
+        <div style="margin-bottom:24px;">
+          <h2 class="text-headline-lg">Postingan Selesai / Sudah Didonasikan &amp; Dikembalikan</h2>
+          <p class="text-body-md text-muted">Arsip barang yang telah berhasil disalurkan atau dikembalikan kepada pemiliknya.</p>
         </div>
-        <div class="grid-steps-4">
-          <div class="card card-pad" style="background-color:var(--color-surface);box-shadow:none;flex-direction:row;align-items:flex-start;gap:14px;">
-            <span class="brand-mark" style="background-color:var(--color-primary-container);color:var(--color-on-primary-container);width:44px;height:44px;flex-shrink:0;">1</span>
-            <div>
-              <h3 class="text-title-md">Unggah Info</h3>
-              <p class="text-body-md text-muted" style="margin-top:4px;">Foto barang donasi atau barang temuan lengkap dengan lokasi.</p>
-            </div>
-          </div>
-          <div class="card card-pad" style="background-color:var(--color-surface);box-shadow:none;flex-direction:row;align-items:flex-start;gap:14px;">
-            <span class="brand-mark" style="background-color:var(--color-secondary-container);color:var(--color-on-secondary-container);width:44px;height:44px;flex-shrink:0;">2</span>
-            <div>
-              <h3 class="text-title-md">Ajukan Permintaan</h3>
-              <p class="text-body-md text-muted" style="margin-top:4px;">Warga memilih jumlah barang atau mengirim bukti klaim kepemilikan.</p>
-            </div>
-          </div>
-          <div class="card card-pad" style="background-color:var(--color-surface);box-shadow:none;flex-direction:row;align-items:flex-start;gap:14px;">
-            <span class="brand-mark" style="background-color:var(--color-tertiary-container);color:var(--color-on-tertiary-container);width:44px;height:44px;flex-shrink:0;">3</span>
-            <div>
-              <h3 class="text-title-md">Konfirmasi Pemilik</h3>
-              <p class="text-body-md text-muted" style="margin-top:4px;">Pemilik menyetujui permintaan dan menyepakati jadwal jemput.</p>
-            </div>
-          </div>
-          <div class="card card-pad" style="background-color:var(--color-surface);box-shadow:none;flex-direction:row;align-items:flex-start;gap:14px;">
-            <span class="brand-mark" style="background-color:var(--color-primary-container);color:var(--color-on-primary-container);width:44px;height:44px;flex-shrink:0;">4</span>
-            <div>
-              <h3 class="text-title-md">Serah Terima Selesai</h3>
-              <p class="text-body-md text-muted" style="margin-top:4px;">Barang diterima langsung dan tercatat sebagai dampak komunitas.</p>
-            </div>
-          </div>
-        </div>
+        <div class="grid-cards-3 js-feed-completed-grid"></div>
       </div>
     </section>
   </main>
@@ -132,7 +103,7 @@
   <script src="/js/api.js"></script>
   <script>
     (function () {
-      const { ICONS, apiFetch, escapeHtml, formatCondition, formatDate, getUser, renderNavbar } = window.Sirkula;
+      const { ICONS, apiFetch, ensureSocketClient, escapeHtml, formatCondition, formatDate, getUser, renderNavbar } = window.Sirkula;
       const urlParams = new URLSearchParams(window.location.search);
       let activeFilter = urlParams.get('filter') || 'all';
 
@@ -143,8 +114,20 @@
       const locationSelect = document.querySelector('.js-location-select');
       const categorySelect = document.querySelector('.js-feed-category');
       const pills = document.querySelectorAll('.js-filter-pill');
-      const feedGrid = document.querySelector('.js-feed-grid');
+      const activeGrid = document.querySelector('.js-feed-active-grid');
+      const completedSection = document.querySelector('.js-completed-section');
+      const completedGrid = document.querySelector('.js-feed-completed-grid');
       const subtitle = document.querySelector('.js-feed-subtitle');
+
+      let postStore = new Map();
+      let hasConnectedOnce = false;
+
+      function updatePills() {
+        pills.forEach((pill) => {
+          const isMatch = pill.getAttribute('data-filter') === activeFilter;
+          pill.classList.toggle('pill-btn-active', isMatch);
+        });
+      }
 
       async function loadFeedCategories() {
         try {
@@ -165,93 +148,210 @@
         }
       }
 
-      function updatePills() {
-        pills.forEach((pill) => {
-          const isMatch = pill.getAttribute('data-filter') === activeFilter;
-          pill.classList.toggle('pill-btn-active', isMatch);
-        });
+      function buildCardHtml(entry) {
+        const currentUser = getUser();
+        if (entry.kind === 'donation') {
+          const item = entry.item;
+          const isOwner = currentUser && Number(currentUser.user_id) === Number(item.user_id);
+          const isCompleted = item.status === 'COMPLETED' || Number(item.quantity) <= 0;
+          const isReserved = item.status === 'RESERVED';
+          const img = item.image_url || '/images/donation-books.svg';
+          const condText = formatCondition(item.item_condition);
+          const detailHref = `/detail-donation.html?id=${item.listing_id}`;
+
+          let statusBadge = '<span class="badge badge-secondary card-media-badge">Donasi Barang</span>';
+          if (isCompleted) {
+            statusBadge = '<span class="badge badge-neutral card-media-badge">Sudah Didonasikan</span>';
+          } else if (isReserved) {
+            statusBadge = '<span class="badge badge-tertiary-soft card-media-badge">Direservasi</span>';
+          }
+
+          let footerHtml = '';
+          if (isCompleted) {
+            footerHtml = `<a href="${detailHref}" class="btn btn-outline btn-full">Lihat Detail</a>`;
+          } else if (isOwner) {
+            footerHtml = `<a href="${detailHref}" class="btn btn-outline btn-full">Kelola / Edit Barang</a>`;
+          } else if (isReserved) {
+            footerHtml = `<button type="button" class="btn btn-outline btn-full" disabled>Sedang Direservasi</button>`;
+          } else {
+            footerHtml = `<a href="${detailHref}" class="btn btn-secondary btn-full">Ajukan Permintaan</a>`;
+          }
+
+          return `
+            <article class="card ${isCompleted ? 'card-completed' : ''}" data-post-key="DONATION:${item.listing_id}">
+              <a href="${detailHref}" class="card-media">
+                <img src="${escapeHtml(img)}" alt="${escapeHtml(item.title)}">
+                ${statusBadge}
+                ${isCompleted ? '<div class="card-sold-overlay"><span class="card-sold-stamp">SUDAH DIDONASIKAN</span></div>' : ''}
+              </a>
+              <div class="card-body">
+                <div class="card-meta-row">
+                  <span class="badge badge-primary">${escapeHtml(condText)}</span>
+                  <span class="badge badge-secondary-soft font-mono">Stok: ${Number(item.quantity)}</span>
+                </div>
+                <h3 class="text-headline-md" style="margin-top:4px;">
+                  <a href="${detailHref}">${escapeHtml(item.title)}</a>
+                </h3>
+                <p class="card-location">
+                  <span style="color:var(--color-secondary);display:inline-flex;">${ICONS.location}</span>
+                  <span>${escapeHtml(item.address)}${item.district ? `, ${escapeHtml(item.district)}` : ''}</span>
+                </p>
+                <div class="card-footer">${footerHtml}</div>
+              </div>
+            </article>
+          `;
+        } else {
+          const item = entry.item;
+          const isOwner = currentUser && Number(currentUser.user_id) === Number(item.user_id);
+          const isFound = item.report_type === 'FOUND';
+          const isResolved = item.status === 'RESOLVED';
+          const isClaimed = item.status === 'CLAIMED';
+          const img = item.image_url || (isFound ? '/images/lostfound-bag.svg' : '/images/lostfound-wallet.svg');
+          const detailHref = `/detail-claim.html?id=${item.report_id}`;
+
+          let badgeCls = isFound ? 'badge-terracotta' : 'badge-tertiary-soft';
+          let badgeText = isFound ? 'Barang Ditemukan' : 'Barang Hilang';
+          if (isResolved) {
+            badgeCls = 'badge-neutral';
+            badgeText = 'Sudah Dikembalikan';
+          } else if (isClaimed) {
+            badgeText = isFound ? 'Menunggu Verifikasi Klaim' : 'Info Penemuan Masuk';
+          }
+
+          let footerHtml = '';
+          if (isResolved) {
+            footerHtml = `<a href="${detailHref}" class="btn btn-outline btn-full">Lihat Detail</a>`;
+          } else if (isOwner) {
+            footerHtml = `<a href="${detailHref}" class="btn btn-outline btn-full">Kelola / Edit Laporan</a>`;
+          } else {
+            const btnCls = isFound ? 'btn-tertiary' : 'btn-primary';
+            const btnText = isFound ? 'Ajukan Klaim' : 'Beri Info Penemuan';
+            footerHtml = `<a href="${detailHref}" class="btn ${btnCls} btn-full">${btnText}</a>`;
+          }
+
+          return `
+            <article class="card ${isResolved ? 'card-completed' : ''}" data-post-key="LOST_FOUND:${item.report_id}">
+              <a href="${detailHref}" class="card-media">
+                <img src="${escapeHtml(img)}" alt="${escapeHtml(item.item_name)}">
+                <span class="badge ${badgeCls} card-media-badge">${badgeText}</span>
+                ${isResolved ? '<div class="card-sold-overlay"><span class="card-sold-stamp">SUDAH DIKEMBALIKAN</span></div>' : ''}
+              </a>
+              <div class="card-body">
+                <div class="card-meta-row">
+                  <span class="badge badge-neutral">${escapeHtml(item.category_name)}</span>
+                  <span class="font-mono text-muted" style="font-size:13px;display:inline-flex;align-items:center;gap:4px;">
+                    ${ICONS.calendar}
+                    <span>${formatDate(item.incident_date)}</span>
+                  </span>
+                </div>
+                <h3 class="text-headline-md" style="margin-top:4px;">
+                  <a href="${detailHref}">${escapeHtml(item.item_name)}</a>
+                </h3>
+                <p class="card-location">
+                  <span style="color:var(--color-tertiary);display:inline-flex;">${ICONS.location}</span>
+                  <span>${escapeHtml(item.address)}${item.district ? `, ${escapeHtml(item.district)}` : ''}</span>
+                </p>
+                <div class="card-footer">${footerHtml}</div>
+              </div>
+            </article>
+          `;
+        }
       }
 
-      function renderDonationCard(item) {
-        const currentUser = getUser();
-        const isOwner = currentUser && Number(currentUser.user_id) === Number(item.user_id);
-        const img = item.image_url || '/images/donation-books.svg';
-        const condText = formatCondition(item.item_condition);
-        const detailHref = `/detail-donation.html?id=${item.listing_id}`;
-        const btnHtml = isOwner
-          ? `<a href="${detailHref}" class="btn btn-outline btn-full">Kelola / Edit Barang</a>`
-          : `<a href="${detailHref}" class="btn btn-secondary btn-full">Ajukan Permintaan</a>`;
-        return `
-          <article class="card">
-            <a href="${detailHref}" class="card-media">
-              <img src="${escapeHtml(img)}" alt="${escapeHtml(item.title)}">
-              <span class="badge badge-secondary card-media-badge">Donasi Barang</span>
-            </a>
-            <div class="card-body">
-              <div class="card-meta-row">
-                <span class="badge badge-primary">${escapeHtml(condText)}</span>
-                <span class="badge badge-secondary-soft font-mono">Stok: ${Number(item.quantity)}</span>
-              </div>
-              <h3 class="text-headline-md" style="margin-top:4px;">
-                <a href="${detailHref}">${escapeHtml(item.title)}</a>
-              </h3>
-              <p class="card-location">
-                <span style="color:var(--color-secondary);display:inline-flex;">${ICONS.location}</span>
-                <span>${escapeHtml(item.address)}${item.district ? `, ${escapeHtml(item.district)}` : ''}</span>
-              </p>
-              <div class="card-footer">
-                ${btnHtml}
-              </div>
-            </div>
-          </article>
-        `;
+      function isEntryCompleted(entry) {
+        if (entry.kind === 'donation') {
+          return entry.item.status === 'COMPLETED' || Number(entry.item.quantity) <= 0;
+        }
+        return entry.item.status === 'RESOLVED';
       }
 
-      function renderLostFoundCard(item) {
-        const currentUser = getUser();
-        const isOwner = currentUser && Number(currentUser.user_id) === Number(item.user_id);
-        const isFound = item.report_type === 'FOUND';
-        const img = item.image_url || (isFound ? '/images/lostfound-bag.svg' : '/images/lostfound-wallet.svg');
-        const detailHref = `/detail-claim.html?id=${item.report_id}`;
-        const badgeCls = isFound ? 'badge-terracotta' : 'badge-tertiary-soft';
-        const badgeText = isFound ? 'Barang Ditemukan' : 'Barang Hilang';
-        const btnCls = isOwner ? 'btn-outline' : (isFound ? 'btn-tertiary' : 'btn-primary');
-        const btnText = isOwner ? 'Kelola / Edit Laporan' : (isFound ? 'Ajukan Klaim' : 'Beri Info Penemuan');
+      function renderGrids() {
+        const allEntries = Array.from(postStore.values()).sort((a, b) => b.date - a.date);
+        const activeEntries = allEntries.filter((e) => !isEntryCompleted(e));
+        const completedEntries = allEntries.filter((e) => isEntryCompleted(e));
 
-        return `
-          <article class="card">
-            <a href="${detailHref}" class="card-media">
-              <img src="${escapeHtml(img)}" alt="${escapeHtml(item.item_name)}">
-              <span class="badge ${badgeCls} card-media-badge">${badgeText}</span>
-            </a>
-            <div class="card-body">
-              <div class="card-meta-row">
-                <span class="badge badge-neutral">${escapeHtml(item.category_name)}</span>
-                <span class="font-mono text-muted" style="font-size:13px;display:inline-flex;align-items:center;gap:4px;">
-                  ${ICONS.calendar}
-                  <span>${formatDate(item.incident_date)}</span>
-                </span>
-              </div>
-              <h3 class="text-headline-md" style="margin-top:4px;">
-                <a href="${detailHref}">${escapeHtml(item.item_name)}</a>
-              </h3>
-              <p class="card-location">
-                <span style="color:var(--color-tertiary);display:inline-flex;">${ICONS.location}</span>
-                <span>${escapeHtml(item.address)}${item.district ? `, ${escapeHtml(item.district)}` : ''}</span>
-              </p>
-              <div class="card-footer">
-                <a href="${detailHref}" class="btn ${btnCls} btn-full">${btnText}</a>
-              </div>
+        if (activeEntries.length === 0) {
+          activeGrid.innerHTML = `
+            <div class="empty-state" style="grid-column:1/-1;">
+              <p class="text-title-md">Belum ada postingan aktif yang cocok</p>
+              <p class="text-body-md text-muted">Coba ubah kata kunci atau buat postingan baru untuk komunitas.</p>
+              <a href="/create.html" class="btn btn-primary">Buat Postingan</a>
             </div>
-          </article>
-        `;
+          `;
+        } else {
+          activeGrid.innerHTML = activeEntries.map(buildCardHtml).join('');
+        }
+
+        if (completedEntries.length === 0) {
+          completedSection.classList.add('is-hidden');
+          completedGrid.innerHTML = '';
+        } else {
+          completedSection.classList.remove('is-hidden');
+          completedGrid.innerHTML = completedEntries.map(buildCardHtml).join('');
+        }
+
+        subtitle.textContent = `Menampilkan ${activeEntries.length} postingan aktif dan ${completedEntries.length} postingan selesai`;
+      }
+
+      function upsertCardElement(entry) {
+        const key = entry.kind === 'donation' ? `DONATION:${entry.item.listing_id}` : `LOST_FOUND:${entry.item.report_id}`;
+        postStore.set(key, entry);
+
+        const completed = isEntryCompleted(entry);
+        const existingEl = document.querySelector(`[data-post-key="${key}"]`);
+        const wrapper = document.createElement('div');
+        wrapper.innerHTML = buildCardHtml(entry).trim();
+        const newCardEl = wrapper.firstElementChild;
+
+        if (existingEl) {
+          const inCompleted = completedGrid.contains(existingEl);
+          if (inCompleted === completed) {
+            existingEl.replaceWith(newCardEl);
+            return;
+          }
+          existingEl.remove();
+        }
+
+        const targetGrid = completed ? completedGrid : activeGrid;
+        const emptyState = targetGrid.querySelector('.empty-state');
+        if (emptyState) emptyState.remove();
+        targetGrid.prepend(newCardEl);
+
+        if (completed) {
+          completedSection.classList.remove('is-hidden');
+        }
+        const activeCount = Array.from(postStore.values()).filter((e) => !isEntryCompleted(e)).length;
+        const compCount = Array.from(postStore.values()).filter((e) => isEntryCompleted(e)).length;
+        subtitle.textContent = `Menampilkan ${activeCount} postingan aktif dan ${compCount} postingan selesai`;
+      }
+
+      function matchesCurrentFilters(kind, post) {
+        if (activeFilter === 'goods' && kind !== 'donation') return false;
+        if (activeFilter === 'found' && (kind !== 'lostfound' || post.report_type !== 'FOUND')) return false;
+        if (activeFilter === 'lost' && (kind !== 'lostfound' || post.report_type !== 'LOST')) return false;
+
+        const cat = categorySelect.value;
+        if (cat && cat !== 'all' && String(post.category_id) !== String(cat)) return false;
+
+        const loc = locationSelect.value;
+        if (loc && loc !== 'all') {
+          const text = `${post.address || ''} ${post.city || ''} ${post.district || ''}`.toLowerCase();
+          if (!text.includes(loc.toLowerCase())) return false;
+        }
+
+        const q = searchInput.value.trim().toLowerCase();
+        if (q) {
+          const hay = `${post.title || post.item_name || ''} ${post.description || ''} ${post.address || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
       }
 
       async function loadFeed() {
         const q = searchInput.value.trim();
         const loc = locationSelect.value;
         const cat = categorySelect.value;
-        feedGrid.innerHTML = '<p class="text-body-md text-muted">Memuat postingan terbaru...</p>';
+        activeGrid.innerHTML = '<p class="text-body-md text-muted">Memuat postingan terbaru...</p>';
 
         try {
           const queries = [];
@@ -291,30 +391,26 @@
 
           await Promise.all(queries);
 
-          const combined = [
-            ...donations.map((d) => ({ kind: 'donation', date: new Date(d.created_at).getTime(), item: d })),
-            ...reports.map((r) => ({ kind: 'lostfound', date: new Date(r.created_at).getTime(), item: r })),
-          ].sort((a, b) => b.date - a.date);
+          postStore = new Map();
+          donations.forEach((d) => {
+            postStore.set(`DONATION:${d.listing_id}`, {
+              kind: 'donation',
+              date: new Date(d.created_at).getTime(),
+              item: d,
+            });
+          });
+          reports.forEach((r) => {
+            postStore.set(`LOST_FOUND:${r.report_id}`, {
+              kind: 'lostfound',
+              date: new Date(r.created_at).getTime(),
+              item: r,
+            });
+          });
 
-          if (combined.length === 0) {
-            subtitle.textContent = 'Belum ada postingan yang cocok dengan pencarian Anda.';
-            feedGrid.innerHTML = `
-              <div class="empty-state" style="grid-column:1/-1;">
-                <p class="text-title-md">Tidak ada barang ditemukan</p>
-                <p class="text-body-md text-muted">Coba ubah kata kunci atau buat postingan baru untuk komunitas.</p>
-                <a href="/create.html" class="btn btn-primary">Buat Postingan</a>
-              </div>
-            `;
-            return;
-          }
-
-          subtitle.textContent = `Menampilkan ${combined.length} postingan aktif dari warga dan mitra sekitar Anda`;
-          feedGrid.innerHTML = combined
-            .map((entry) => (entry.kind === 'donation' ? renderDonationCard(entry.item) : renderLostFoundCard(entry.item)))
-            .join('');
+          renderGrids();
         } catch (err) {
           subtitle.textContent = 'Gagal memuat data dari server.';
-          feedGrid.innerHTML = `<div class="alert alert-error" style="grid-column:1/-1;">${escapeHtml(err.message)}</div>`;
+          activeGrid.innerHTML = `<div class="alert alert-error" style="grid-column:1/-1;">${escapeHtml(err.message)}</div>`;
         }
       }
 
@@ -333,6 +429,57 @@
 
       locationSelect.addEventListener('change', loadFeed);
       categorySelect.addEventListener('change', loadFeed);
+
+      ensureSocketClient((socket) => {
+        if (!socket) return;
+        socket.emit('feed:join');
+
+        socket.on('connect', () => {
+          socket.emit('feed:join');
+          if (hasConnectedOnce) {
+            loadFeed();
+          }
+          hasConnectedOnce = true;
+        });
+
+        socket.on('post:created', (payload) => {
+          if (!payload || !payload.post) return;
+          const kind = payload.context_type === 'DONATION' ? 'donation' : 'lostfound';
+          if (!matchesCurrentFilters(kind, payload.post)) return;
+          upsertCardElement({
+            kind,
+            date: new Date(payload.post.created_at).getTime(),
+            item: payload.post,
+          });
+        });
+
+        socket.on('post:updated', (payload) => {
+          if (!payload || !payload.post) return;
+          const kind = payload.context_type === 'DONATION' ? 'donation' : 'lostfound';
+          const key = kind === 'donation' ? `DONATION:${payload.post.listing_id}` : `LOST_FOUND:${payload.post.report_id}`;
+          if (!postStore.has(key) && !matchesCurrentFilters(kind, payload.post)) return;
+          upsertCardElement({
+            kind,
+            date: new Date(payload.post.created_at).getTime(),
+            item: payload.post,
+          });
+        });
+
+        const handleStatusOrComplete = (payload) => {
+          if (!payload || !payload.post_id) return;
+          const key = `${payload.context_type}:${payload.post_id}`;
+          const existing = postStore.get(key);
+          if (!existing) return;
+          existing.item.status = payload.status;
+          if (payload.quantity !== undefined) {
+            existing.item.quantity = payload.quantity;
+          }
+          upsertCardElement(existing);
+        };
+
+        socket.on('post:status_updated', handleStatusOrComplete);
+        socket.on('post:completed', handleStatusOrComplete);
+      });
 
       updatePills();
       loadFeedCategories().then(loadFeed);

@@ -24,6 +24,8 @@
     box: '<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>',
     heart: '<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>',
     logout: '<svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>',
+    bell: '<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
+    chat: '<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>',
   };
 
   function getToken() {
@@ -110,6 +112,27 @@
     return parts[0].slice(0, 2).toUpperCase();
   }
 
+  function getAvatarUrl(user) {
+    if (user && user.profile_photo) {
+      return user.profile_photo;
+    }
+    return '/images/default-avatar.svg';
+  }
+
+  async function refreshUserProfile() {
+    if (!getToken()) return null;
+    try {
+      const res = await apiFetch('/api/auth/me');
+      if (res && res.user) {
+        setAuth(getToken(), res.user);
+        return res.user;
+      }
+    } catch (_) {
+      return getUser();
+    }
+    return getUser();
+  }
+
   function renderNavbar(activeKey) {
     const headerEl = document.querySelector('.site-header');
     if (!headerEl) return;
@@ -118,7 +141,7 @@
     const navItems = [
       { key: 'home', label: 'Beranda', href: '/index.html' },
       { key: 'dashboard', label: 'Aktivitas Saya', href: '/dashboard.html' },
-      { key: 'about', label: 'Tentang', href: '/index.html#tentang' },
+      { key: 'about', label: 'Tentang', href: '/tentang.html' },
     ];
 
     const navLinksHtml = navItems
@@ -137,8 +160,28 @@
 
     const authSection = user
       ? `
-        <a href="/dashboard.html" class="user-pill" title="Dashboard ${escapeHtml(user.name)}">
-          <span class="user-avatar-badge">${escapeHtml(getInitials(user.name))}</span>
+        <a href="/chat.html" class="icon-action-btn" title="Pesan Chat" aria-label="Pesan Chat">
+          ${ICONS.chat}
+        </a>
+        <div class="notif-wrap js-notif-wrap">
+          <button type="button" class="icon-action-btn js-notif-toggle" title="Notifikasi" aria-label="Notifikasi" aria-expanded="false">
+            ${ICONS.bell}
+            <span class="notif-count-dot is-hidden js-notif-badge">0</span>
+          </button>
+          <div class="notif-dropdown is-hidden js-notif-dropdown">
+            <div class="notif-header">
+              <span class="text-title-md">Notifikasi</span>
+              <button type="button" class="text-label-md js-notif-read-all" style="background:none;border:0;color:var(--color-primary);">Tandai dibaca</button>
+            </div>
+            <div class="notif-list js-notif-list">
+              <p class="text-body-md text-muted" style="padding:14px 16px;">Memuat notifikasi...</p>
+            </div>
+          </div>
+        </div>
+        <a href="/dashboard.html#profil" class="user-pill" title="Profil ${escapeHtml(user.name)}">
+          <span class="user-avatar-badge">
+            <img src="${escapeHtml(getAvatarUrl(user))}" alt="${escapeHtml(user.name)}" class="user-avatar-img">
+          </span>
           <span>${escapeHtml(user.name)}</span>
         </a>
         <button type="button" class="btn btn-outline btn-sm js-logout-btn" title="Keluar">
@@ -173,7 +216,9 @@
       <div class="mobile-nav-drawer is-hidden js-mobile-drawer">
         ${mobileLinksHtml}
         ${user
-          ? `<button type="button" class="btn btn-outline btn-sm js-logout-btn" style="margin-top:6px;">Keluar (${escapeHtml(user.name)})</button>`
+          ? `<a href="/chat.html" class="mobile-nav-link">Pesan Chat</a>
+             <a href="/dashboard.html#profil" class="mobile-nav-link">Profil Saya</a>
+             <button type="button" class="btn btn-outline btn-sm js-logout-btn" style="margin-top:6px;">Keluar (${escapeHtml(user.name)})</button>`
           : `<a href="/auth.html" class="btn btn-outline btn-sm" style="margin-top:6px;">Masuk / Daftar</a>`}
       </div>
     `;
@@ -193,6 +238,121 @@
         toggleBtn.setAttribute('aria-expanded', String(!isHidden));
       });
     }
+
+    if (user) {
+      initNotificationsWidget(headerEl);
+    }
+  }
+
+  let sharedSocket = null;
+  let sharedSocketToken = null;
+
+  function getSocket() {
+    if (typeof global.io !== 'function') return null;
+    const token = getToken();
+    if (sharedSocket && sharedSocketToken !== token) {
+      sharedSocket.disconnect();
+      sharedSocket = null;
+    }
+    if (!sharedSocket) {
+      sharedSocketToken = token;
+      sharedSocket = global.io(token ? { auth: { token } } : {});
+    }
+    return sharedSocket;
+  }
+
+  function ensureSocketClient(cb) {
+    if (typeof global.io === 'function') {
+      cb(getSocket());
+      return;
+    }
+    const existing = document.querySelector('script[data-sirkula-socket="1"]');
+    if (existing) {
+      existing.addEventListener('load', () => cb(getSocket()));
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = '/socket.io/socket.io.js';
+    script.setAttribute('data-sirkula-socket', '1');
+    script.onload = () => cb(getSocket());
+    document.head.appendChild(script);
+  }
+
+  async function initNotificationsWidget(headerEl) {
+    const toggle = headerEl.querySelector('.js-notif-toggle');
+    const dropdown = headerEl.querySelector('.js-notif-dropdown');
+    const badge = headerEl.querySelector('.js-notif-badge');
+    const listEl = headerEl.querySelector('.js-notif-list');
+    const readAllBtn = headerEl.querySelector('.js-notif-read-all');
+    if (!toggle || !dropdown || !badge || !listEl) return;
+
+    async function loadNotifications() {
+      try {
+        const res = await apiFetch('/api/notifications');
+        const items = res.data || [];
+        const unread = Number(res.unread_count || 0);
+        badge.textContent = unread > 99 ? '99+' : String(unread);
+        badge.classList.toggle('is-hidden', unread <= 0);
+
+        if (items.length === 0) {
+          listEl.innerHTML = '<p class="text-body-md text-muted" style="padding:16px;">Belum ada notifikasi.</p>';
+          return;
+        }
+
+        listEl.innerHTML = items
+          .map((n) => `
+            <a href="${escapeHtml(n.link_url || '/dashboard.html')}" class="notif-item ${n.is_read ? '' : 'notif-item-unread'} js-notif-item" data-id="${n.notification_id}">
+              <span class="text-label-lg">${escapeHtml(n.title)}</span>
+              <span class="text-body-md text-muted">${escapeHtml(n.message)}</span>
+              <span class="text-label-md text-muted">${formatDate(n.created_at)}</span>
+            </a>
+          `)
+          .join('');
+      } catch (_) {
+        // silent if offline
+      }
+    }
+
+    toggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const hidden = dropdown.classList.toggle('is-hidden');
+      toggle.setAttribute('aria-expanded', String(!hidden));
+      if (!hidden) loadNotifications();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!headerEl.contains(e.target)) {
+        dropdown.classList.add('is-hidden');
+        toggle.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    listEl.addEventListener('click', async (e) => {
+      const item = e.target.closest('.js-notif-item');
+      if (!item) return;
+      const id = item.getAttribute('data-id');
+      try {
+        await apiFetch(`/api/notifications/${id}/read`, { method: 'PATCH' });
+      } catch (_) {}
+    });
+
+    if (readAllBtn) {
+      readAllBtn.addEventListener('click', async () => {
+        try {
+          await apiFetch('/api/notifications/read-all', { method: 'PATCH' });
+          await loadNotifications();
+        } catch (_) {}
+      });
+    }
+
+    loadNotifications();
+    ensureSocketClient((socket) => {
+      if (!socket) return;
+      socket.off('notification:new');
+      socket.on('notification:new', () => {
+        loadNotifications();
+      });
+    });
   }
 
   function requireAuth(redirectBack = true) {
@@ -215,6 +375,9 @@
     formatCondition,
     formatDate,
     getInitials,
+    getAvatarUrl,
+    refreshUserProfile,
+    ensureSocketClient,
     renderNavbar,
     requireAuth,
   };

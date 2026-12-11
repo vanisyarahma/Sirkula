@@ -56,7 +56,10 @@
                 <p class="text-body-md text-muted js-rep-meta">Pelapor komunitas Sirkula</p>
               </div>
             </div>
-            <span class="badge badge-primary js-lf-status">Menunggu Klaim</span>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span class="badge badge-primary js-lf-status">Menunggu Klaim</span>
+              <a href="#" class="btn btn-outline btn-sm is-hidden js-chat-reporter-btn">Chat Pelapor</a>
+            </div>
           </div>
 
           <!-- Location Map Preview -->
@@ -148,13 +151,77 @@
               <span class="form-label">Alamat Lokasi</span>
               <input type="text" name="address" required class="form-input">
             </label>
+            <div class="form-field">
+              <span class="form-label">Kelola &amp; Urutkan Foto Laporan</span>
+              <p class="text-label-md text-muted">Seret foto (drag &amp; drop) atau klik "Jadikan Foto Utama". Urutan #1 tampil sebagai cover.</p>
+              <div class="photo-sort-grid js-lf-photo-grid"></div>
+              <label class="dropzone dropzone-inline" style="margin-top:8px;">
+                <span class="text-label-md">+ Tambah Foto Baru (JPG/PNG/WEBP)</span>
+                <input type="file" name="images" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple class="sr-only js-lf-img-input">
+              </label>
+            </div>
             <button type="submit" class="btn btn-primary btn-lg btn-full js-lf-save-btn">Simpan Perubahan</button>
             <a href="/dashboard.html" class="btn btn-outline btn-full">Kelola Klaim di Dashboard</a>
           </form>
         </section>
       </div>
+      <!-- Owner Section: Multiple Incoming Claims List -->
+      <section class="card is-hidden js-owner-claims-section" style="margin-top:24px;">
+        <div style="padding:18px 24px;border-bottom:1px solid var(--color-outline-variant);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+          <div>
+            <h2 class="text-headline-md">Daftar Klaim yang Masuk</h2>
+            <p class="text-body-md text-muted">Bandingkan bukti dan ciri-ciri dari seluruh pengklaim sebelum memverifikasi pemilik sah.</p>
+          </div>
+          <span class="badge badge-primary js-claims-total-badge">0 klaim</span>
+        </div>
+
+        <div style="padding:14px 24px;border-bottom:1px solid var(--color-outline-variant);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;background-color:var(--color-surface);">
+          <div class="card-meta-row" role="group" aria-label="Filter status klaim">
+            <button type="button" data-status="all" class="pill-btn pill-btn-active js-claim-filter">Semua</button>
+            <button type="button" data-status="PENDING" class="pill-btn js-claim-filter">Menunggu</button>
+            <button type="button" data-status="VERIFIED" class="pill-btn js-claim-filter">Terverifikasi</button>
+            <button type="button" data-status="REJECTED" class="pill-btn js-claim-filter">Ditolak</button>
+          </div>
+          <form class="js-claim-search-form" style="display:flex;gap:8px;min-width:240px;">
+            <input type="search" class="form-input js-claim-search-input" placeholder="Cari nama pengklaim...">
+            <button type="submit" class="btn btn-outline btn-sm">Cari</button>
+          </form>
+        </div>
+
+        <div class="tx-list js-owner-claims-list"></div>
+        <div class="is-hidden js-claims-load-more-wrap" style="padding:16px 24px;border-top:1px solid var(--color-outline-variant);text-align:center;">
+          <button type="button" class="btn btn-outline js-claims-load-more-btn">Muat Lebih Banyak</button>
+        </div>
+      </section>
     </div>
   </main>
+
+  <!-- Claim Detail Modal for Owner -->
+  <div class="modal-backdrop is-hidden js-claim-detail-modal" role="dialog" aria-modal="true" aria-labelledby="claim-modal-title">
+    <div class="modal-panel">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
+        <div>
+          <span class="badge badge-tertiary-soft">Detail Klaim Kepemilikan</span>
+          <h2 id="claim-modal-title" class="text-headline-md js-cm-item" style="margin-top:8px;">-</h2>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm js-cm-close">Tutup</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:var(--radius-md);background-color:var(--color-surface);border:1px solid var(--color-outline-variant);">
+        <span class="user-avatar-badge" style="width:44px;height:44px;">
+          <img src="/images/default-avatar.svg" alt="Foto pengklaim" class="user-avatar-img js-cm-avatar">
+        </span>
+        <div>
+          <p class="text-title-md js-cm-name">-</p>
+          <p class="text-body-md text-muted js-cm-meta">-</p>
+        </div>
+      </div>
+      <div class="form-field">
+        <span class="form-label">Ciri-Ciri Khusus / Bukti Kepemilikan</span>
+        <div class="modal-message-box text-body-md js-cm-desc">-</div>
+      </div>
+      <div class="tx-actions js-cm-actions" style="justify-content:flex-end;padding-top:8px;border-top:1px solid var(--color-outline-variant);"></div>
+    </div>
+  </div>
 
   <footer class="site-footer">
     <div class="container footer-inner">
@@ -164,9 +231,10 @@
   </footer>
 
   <script src="/js/api.js"></script>
+  <script src="/js/photo-manager.js"></script>
   <script>
     (function () {
-      const { apiFetch, formatDate, getInitials, getToken, getUser, renderNavbar } = window.Sirkula;
+      const { apiFetch, ensureSocketClient, escapeHtml, formatDate, getInitials, getToken, getUser, renderNavbar } = window.Sirkula;
       renderNavbar('lostfound');
 
       const params = new URLSearchParams(window.location.search);
@@ -180,6 +248,8 @@
       }
 
       let currentReport = null;
+      let lfDeleteImageIds = new Set();
+      let claimsState = { status: 'all', search: '', page: 1, items: [], hasMore: false };
 
       async function loadReport() {
         try {
@@ -228,6 +298,8 @@
           const repCard = document.querySelector('.js-rep-card');
           const confirmedCard = document.querySelector('.js-claim-confirmed-card');
 
+          const ownerClaimsSection = document.querySelector('.js-owner-claims-section');
+
           if (isOwner) {
             claimFormEl.classList.add('is-hidden');
             claimIntro.classList.add('is-hidden');
@@ -235,15 +307,26 @@
             repCard.classList.add('is-hidden');
             confirmedCard.classList.add('is-hidden');
             ownerEditForm.classList.remove('is-hidden');
+            ownerClaimsSection.classList.remove('is-hidden');
 
             ownerEditForm.item_name.value = r.item_name || '';
             ownerEditForm.description.value = r.description || '';
             ownerEditForm.incident_date.value = r.incident_date ? String(r.incident_date).slice(0, 10) : '';
             ownerEditForm.status.value = r.status || 'OPEN';
             ownerEditForm.address.value = r.address || '';
+            if (lfPhotoManager) {
+              lfPhotoManager.setExistingImages(r.images || []);
+            }
+            loadOwnerClaims(true);
           } else {
             ownerEditForm.classList.add('is-hidden');
+            ownerClaimsSection.classList.add('is-hidden');
             repCard.classList.remove('is-hidden');
+            const chatRepBtn = document.querySelector('.js-chat-reporter-btn');
+            if (chatRepBtn) {
+              chatRepBtn.href = `/chat.html?contextType=LOST_FOUND&contextId=${r.report_id}`;
+              chatRepBtn.classList.remove('is-hidden');
+            }
             if (!isFound) {
               document.querySelector('.js-claim-heading').textContent = 'Kirim Informasi Penemuan';
               btn.textContent = 'Kirim Info Penemuan';
@@ -319,6 +402,15 @@
       });
 
       const ownerEditForm = document.querySelector('.js-lf-edit-form');
+      const lfPhotoGrid = document.querySelector('.js-lf-photo-grid');
+      const lfImgInput = document.querySelector('.js-lf-img-input');
+
+      const lfPhotoManager = window.SirkulaPhotoManager.createPhotoManager({
+        containerEl: lfPhotoGrid,
+        fileInputEl: lfImgInput,
+        maxPhotos: 4,
+      });
+
       ownerEditForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const saveBtn = document.querySelector('.js-lf-save-btn');
@@ -330,15 +422,17 @@
         saveBtn.disabled = true;
         saveBtn.textContent = 'Menyimpan...';
         try {
+          const fd = new FormData();
+          fd.append('item_name', ownerEditForm.item_name.value.trim());
+          fd.append('description', ownerEditForm.description.value.trim());
+          fd.append('incident_date', ownerEditForm.incident_date.value);
+          fd.append('status', ownerEditForm.status.value);
+          fd.append('address', ownerEditForm.address.value.trim());
+          lfPhotoManager.appendToFormData(fd);
+
           const res = await apiFetch(`/api/lost-found/${reportId}`, {
             method: 'PATCH',
-            body: JSON.stringify({
-              item_name: ownerEditForm.item_name.value.trim(),
-              description: ownerEditForm.description.value.trim(),
-              incident_date: ownerEditForm.incident_date.value,
-              status: ownerEditForm.status.value,
-              address: ownerEditForm.address.value.trim(),
-            }),
+            body: fd,
           });
           okBox.textContent = res.message;
           okBox.classList.remove('is-hidden');
@@ -350,6 +444,193 @@
           saveBtn.disabled = false;
           saveBtn.textContent = 'Simpan Perubahan';
         }
+      });
+
+      const ownerClaimsList = document.querySelector('.js-owner-claims-list');
+      const loadMoreWrap = document.querySelector('.js-claims-load-more-wrap');
+      const loadMoreBtn = document.querySelector('.js-claims-load-more-btn');
+      const claimModal = document.querySelector('.js-claim-detail-modal');
+      const claimModalActions = document.querySelector('.js-cm-actions');
+
+      function formatDateTime(ts) {
+        if (!ts) return '-';
+        const d = new Date(ts);
+        if (Number.isNaN(d.getTime())) return String(ts);
+        return d.toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      }
+
+      async function loadOwnerClaims(reset = false) {
+        if (reset) {
+          claimsState.page = 1;
+          claimsState.items = [];
+          ownerClaimsList.innerHTML = '<div class="tx-row"><p class="text-body-md text-muted">Memuat daftar klaim...</p></div>';
+        }
+        try {
+          const qs = new URLSearchParams({
+            status: claimsState.status,
+            search: claimsState.search,
+            page: String(claimsState.page),
+            limit: '10',
+          });
+          const res = await apiFetch(`/api/lost-found/${reportId}/claims?${qs.toString()}`);
+          const newItems = res.data || [];
+          claimsState.items = reset ? newItems : [...claimsState.items, ...newItems];
+          claimsState.hasMore = Boolean(res.pagination && res.pagination.has_more);
+          document.querySelector('.js-claims-total-badge').textContent = `${res.pagination?.total || claimsState.items.length} klaim`;
+          renderOwnerClaims();
+        } catch (err) {
+          ownerClaimsList.innerHTML = `<div class="tx-row"><p class="text-body-md text-muted">${escapeHtml(err.message)}</p></div>`;
+        }
+      }
+
+      function renderOwnerClaims() {
+        loadMoreWrap.classList.toggle('is-hidden', !claimsState.hasMore);
+        if (claimsState.items.length === 0) {
+          ownerClaimsList.innerHTML = '<div class="tx-row"><p class="text-body-md text-muted">Belum ada klaim yang cocok dengan filter ini.</p></div>';
+          return;
+        }
+        ownerClaimsList.innerHTML = claimsState.items.map((c) => {
+          const photo = c.claimant_photo || '/images/default-avatar.svg';
+          let badge = '<span class="badge badge-tertiary-soft">Menunggu Verifikasi</span>';
+          let actions = `
+            <button type="button" class="btn btn-outline btn-sm js-cm-open" data-id="${c.claim_id}">Lihat Detail</button>
+            <a href="/chat.html?contextType=LOST_FOUND&contextId=${c.report_id}&targetUserId=${c.claimant_id}" class="btn btn-outline btn-sm">Chat</a>
+            <button type="button" class="btn btn-primary btn-sm js-lf-claim-action" data-id="${c.claim_id}" data-status="VERIFIED">Verifikasi</button>
+            <button type="button" class="btn btn-danger-outline btn-sm js-lf-claim-action" data-id="${c.claim_id}" data-status="REJECTED">Tolak</button>
+          `;
+          if (c.claim_status === 'VERIFIED') {
+            badge = '<span class="badge badge-primary">Terverifikasi</span>';
+            actions = `
+              <button type="button" class="btn btn-outline btn-sm js-cm-open" data-id="${c.claim_id}">Lihat Detail</button>
+              <a href="/chat.html?contextType=LOST_FOUND&contextId=${c.report_id}&targetUserId=${c.claimant_id}" class="btn btn-outline btn-sm">Chat</a>
+            `;
+          } else if (c.claim_status === 'REJECTED') {
+            badge = '<span class="badge badge-error">Ditolak</span>';
+            actions = `<button type="button" class="btn btn-outline btn-sm js-cm-open" data-id="${c.claim_id}">Lihat Detail</button>`;
+          }
+          return `
+            <div class="tx-row">
+              <div class="tx-row-main">
+                <span class="user-avatar-badge" style="width:48px;height:48px;">
+                  <img src="${escapeHtml(photo)}" alt="${escapeHtml(c.claimant_name)}" class="user-avatar-img">
+                </span>
+                <div style="display:flex;flex-direction:column;gap:4px;">
+                  <div class="card-meta-row">
+                    <span class="text-title-md">${escapeHtml(c.claimant_name)}</span>
+                    ${badge}
+                  </div>
+                  <p class="text-label-md text-muted">${formatDateTime(c.created_at)}</p>
+                  <p class="text-body-md">${escapeHtml(c.claim_description)}</p>
+                </div>
+              </div>
+              <div class="tx-actions">${actions}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      document.querySelectorAll('.js-claim-filter').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          claimsState.status = btn.getAttribute('data-status');
+          document.querySelectorAll('.js-claim-filter').forEach((b) => b.classList.toggle('pill-btn-active', b === btn));
+          loadOwnerClaims(true);
+        });
+      });
+
+      document.querySelector('.js-claim-search-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        claimsState.search = document.querySelector('.js-claim-search-input').value.trim();
+        loadOwnerClaims(true);
+      });
+
+      loadMoreBtn.addEventListener('click', () => {
+        claimsState.page += 1;
+        loadOwnerClaims(false);
+      });
+
+      function closeClaimModal() { claimModal.classList.add('is-hidden'); }
+      document.querySelector('.js-cm-close').addEventListener('click', closeClaimModal);
+      claimModal.addEventListener('click', (e) => { if (e.target === claimModal) closeClaimModal(); });
+
+      function openClaimModal(claimId) {
+        const c = claimsState.items.find((x) => String(x.claim_id) === String(claimId));
+        if (!c || !currentReport) return;
+        document.querySelector('.js-cm-item').textContent = currentReport.item_name;
+        document.querySelector('.js-cm-avatar').src = c.claimant_photo || '/images/default-avatar.svg';
+        document.querySelector('.js-cm-name').textContent = c.claimant_name;
+        document.querySelector('.js-cm-meta').textContent = `${c.claimant_phone || 'Tanpa No. WA'} • ${formatDateTime(c.created_at)}`;
+        document.querySelector('.js-cm-desc').textContent = c.claim_description;
+        if (c.claim_status === 'PENDING') {
+          claimModalActions.innerHTML = `
+            <a href="/chat.html?contextType=LOST_FOUND&contextId=${c.report_id}&targetUserId=${c.claimant_id}" class="btn btn-outline">Chat Pengklaim</a>
+            <button type="button" class="btn btn-danger-outline js-lf-claim-action" data-id="${c.claim_id}" data-status="REJECTED">Tolak</button>
+            <button type="button" class="btn btn-primary js-lf-claim-action" data-id="${c.claim_id}" data-status="VERIFIED">Verifikasi Klaim</button>
+          `;
+        } else {
+          claimModalActions.innerHTML = `
+            <a href="/chat.html?contextType=LOST_FOUND&contextId=${c.report_id}&targetUserId=${c.claimant_id}" class="btn btn-outline">Chat Pengklaim</a>
+            <span class="badge badge-neutral">Status: ${escapeHtml(c.claim_status)}</span>
+          `;
+        }
+        claimModal.classList.remove('is-hidden');
+      }
+
+      async function handleClaimActionClick(e) {
+        const openBtn = e.target.closest('.js-cm-open');
+        if (openBtn) {
+          openClaimModal(openBtn.getAttribute('data-id'));
+          return;
+        }
+        const actBtn = e.target.closest('.js-lf-claim-action');
+        if (!actBtn) return;
+
+        const okBox = document.querySelector('.js-claim-success');
+        const errBox = document.querySelector('.js-claim-error');
+        okBox.classList.add('is-hidden');
+        errBox.classList.add('is-hidden');
+
+        try {
+          actBtn.disabled = true;
+          const res = await apiFetch(`/api/lost-found/claims/${actBtn.getAttribute('data-id')}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ status: actBtn.getAttribute('data-status') }),
+          });
+          closeClaimModal();
+          okBox.textContent = res.message;
+          okBox.classList.remove('is-hidden');
+          await loadReport();
+        } catch (err) {
+          errBox.textContent = err.message;
+          errBox.classList.remove('is-hidden');
+        }
+      }
+
+      ownerClaimsList.addEventListener('click', handleClaimActionClick);
+      claimModalActions.addEventListener('click', handleClaimActionClick);
+
+      let hasConnectedOnce = false;
+      ensureSocketClient((socket) => {
+        if (!socket) return;
+        socket.emit('post:join', { context_type: 'LOST_FOUND', context_id: Number(reportId) });
+
+        socket.on('connect', () => {
+          socket.emit('post:join', { context_type: 'LOST_FOUND', context_id: Number(reportId) });
+          if (hasConnectedOnce) loadReport();
+          hasConnectedOnce = true;
+        });
+
+        const refreshIfMatch = (payload) => {
+          if (!payload) return;
+          const pid = payload.post_id || payload.report_id || (payload.post && payload.post.report_id);
+          if (pid && Number(pid) !== Number(reportId)) return;
+          loadReport();
+        };
+
+        socket.on('post:updated', (p) => { if (p && p.context_type === 'LOST_FOUND') refreshIfMatch(p); });
+        socket.on('post:status_updated', (p) => { if (p && p.context_type === 'LOST_FOUND') refreshIfMatch(p); });
+        socket.on('post:completed', (p) => { if (p && p.context_type === 'LOST_FOUND') refreshIfMatch(p); });
+        socket.on('lostfound:claim_created', refreshIfMatch);
+        socket.on('lostfound:claim_updated', refreshIfMatch);
       });
 
       loadReport();

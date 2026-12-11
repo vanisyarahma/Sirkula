@@ -52,9 +52,10 @@
               <p class="text-title-md">Klik untuk memilih foto barang</p>
               <p class="text-body-md text-muted" style="margin-top:2px;">Format JPG, PNG, atau WEBP maksimal 5 MB per foto (maks. 4 foto)</p>
             </div>
-            <input type="file" name="images" accept="image/*" multiple class="sr-only js-file-input">
+            <input type="file" name="images" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple class="sr-only js-file-input">
           </label>
-          <div class="preview-grid is-hidden js-preview-grid"></div>
+          <p class="text-label-md text-muted" style="margin-top:4px;">Seret foto (drag &amp; drop) untuk mengatur urutan. Urutan #1 menjadi Foto Utama.</p>
+          <div class="photo-sort-grid js-preview-grid"></div>
         </div>
 
         <!-- Title -->
@@ -155,6 +156,7 @@
   </footer>
 
   <script src="/js/api.js"></script>
+  <script src="/js/photo-manager.js"></script>
   <script>
     (function () {
       const { apiFetch, escapeHtml, renderNavbar, requireAuth } = window.Sirkula;
@@ -251,17 +253,10 @@
         document.querySelector('.js-qty-display').textContent = `${qty} Unit`;
       });
 
-      fileInput.addEventListener('change', () => {
-        const files = Array.from(fileInput.files || []).slice(0, 4);
-        if (files.length === 0) {
-          previewGrid.classList.add('is-hidden');
-          previewGrid.innerHTML = '';
-          return;
-        }
-        previewGrid.classList.remove('is-hidden');
-        previewGrid.innerHTML = files
-          .map((file) => `<div class="preview-thumb"><img src="${URL.createObjectURL(file)}" alt="${escapeHtml(file.name)}"></div>`)
-          .join('');
+      const photoManager = window.SirkulaPhotoManager.createPhotoManager({
+        containerEl: previewGrid,
+        fileInputEl: fileInput,
+        maxPhotos: 4,
       });
 
       form.addEventListener('submit', async (e) => {
@@ -270,8 +265,7 @@
         successBox.classList.add('is-hidden');
 
         const fd = new FormData();
-        const files = Array.from(fileInput.files || []).slice(0, 4);
-        files.forEach((f) => fd.append('images', f));
+        photoManager.appendToFormData(fd);
 
         fd.append('category_id', form.category_id.value);
         fd.append('description', form.description.value.trim());

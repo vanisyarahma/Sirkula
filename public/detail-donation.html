@@ -48,7 +48,10 @@
                 <p class="text-body-md text-muted js-donor-meta">Anggota komunitas Sirkula</p>
               </div>
             </div>
-            <span class="badge badge-primary font-mono js-donor-phone">-</span>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span class="badge badge-primary font-mono js-donor-phone">-</span>
+              <a href="#" class="btn btn-outline btn-sm is-hidden js-chat-donor-btn">Chat Pemilik</a>
+            </div>
           </div>
 
           <!-- Specs Table -->
@@ -176,11 +179,32 @@
               <span class="form-label">Alamat Pengambilan</span>
               <input type="text" name="address" required class="form-input">
             </label>
+            <div class="form-field">
+              <span class="form-label">Kelola &amp; Urutkan Foto Postingan</span>
+              <p class="text-label-md text-muted">Seret foto (drag &amp; drop) atau klik "Jadikan Foto Utama". Urutan #1 tampil sebagai cover.</p>
+              <div class="photo-sort-grid js-owner-photo-grid"></div>
+              <label class="dropzone dropzone-inline" style="margin-top:8px;">
+                <span class="text-label-md">+ Tambah Foto Baru (JPG/PNG/WEBP)</span>
+                <input type="file" name="images" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple class="sr-only js-owner-img-input">
+              </label>
+            </div>
             <button type="submit" class="btn btn-primary btn-lg btn-full js-owner-save-btn">Simpan Perubahan</button>
             <a href="/dashboard.html" class="btn btn-outline btn-full">Kelola Permintaan di Dashboard</a>
           </form>
         </aside>
       </div>
+
+      <!-- Owner Section: Active Donation Request (First Come, First Served) -->
+      <section class="card is-hidden js-owner-requests-section">
+        <div style="padding:18px 24px;border-bottom:1px solid var(--color-outline-variant);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+          <div>
+            <h2 class="text-headline-md">Permintaan Donasi</h2>
+            <p class="text-body-md text-muted">Menggunakan prinsip siapa cepat dia dapat — kelola permintaan aktif yang sedang direservasi.</p>
+          </div>
+          <span class="badge badge-primary js-owner-req-count">0 aktif</span>
+        </div>
+        <div class="tx-list js-owner-req-list"></div>
+      </section>
 
       <!-- Bottom Visual Stepper Card: Handover Lifecycle -->
       <section class="card card-pad js-stepper-section" style="gap:20px;">
@@ -237,10 +261,38 @@
     </div>
   </footer>
 
+  <!-- Request Detail Modal for Owner -->
+  <div class="modal-backdrop is-hidden js-req-detail-modal" role="dialog" aria-modal="true" aria-labelledby="req-modal-title">
+    <div class="modal-panel">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
+        <div>
+          <span class="badge badge-secondary-soft">Detail Permintaan Donasi</span>
+          <h2 id="req-modal-title" class="text-headline-md js-rm-item" style="margin-top:8px;">-</h2>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm js-rm-close">Tutup</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:var(--radius-md);background-color:var(--color-surface);border:1px solid var(--color-outline-variant);">
+        <span class="user-avatar-badge" style="width:44px;height:44px;">
+          <img src="/images/default-avatar.svg" alt="Foto pemohon" class="user-avatar-img js-rm-avatar">
+        </span>
+        <div>
+          <p class="text-title-md js-rm-name">-</p>
+          <p class="text-body-md text-muted js-rm-meta">-</p>
+        </div>
+      </div>
+      <div class="form-field">
+        <span class="form-label">Pesan / Alasan Permintaan</span>
+        <div class="modal-message-box text-body-md js-rm-message">-</div>
+      </div>
+      <div class="tx-actions js-rm-actions" style="justify-content:flex-end;padding-top:8px;border-top:1px solid var(--color-outline-variant);"></div>
+    </div>
+  </div>
+
   <script src="/js/api.js"></script>
+  <script src="/js/photo-manager.js"></script>
   <script>
     (function () {
-      const { apiFetch, escapeHtml, formatCondition, getInitials, getToken, getUser, renderNavbar } = window.Sirkula;
+      const { apiFetch, ensureSocketClient, escapeHtml, formatCondition, getInitials, getToken, getUser, renderNavbar } = window.Sirkula;
       renderNavbar('donations');
 
       const params = new URLSearchParams(window.location.search);
@@ -256,6 +308,7 @@
       let maxQty = 1;
       let reqQty = 1;
       let currentItem = null;
+      let deleteImageIds = new Set();
 
       function updateStepper(myReq) {
         const badge = document.querySelector('.js-tracker-badge');
@@ -366,6 +419,7 @@
           const isOwner = user && Number(user.user_id) === Number(item.user_id);
           const reqForm = document.querySelector('.js-request-form');
           const ownerForm = document.querySelector('.js-owner-edit-form');
+          const ownerReqSection = document.querySelector('.js-owner-requests-section');
           const donorCard = document.querySelector('.js-donor-card');
           const stepperSection = document.querySelector('.js-stepper-section');
           const confirmedCard = document.querySelector('.js-req-confirmed-card');
@@ -377,6 +431,7 @@
             donorCard.classList.add('is-hidden');
             stepperSection.classList.add('is-hidden');
             ownerForm.classList.remove('is-hidden');
+            ownerReqSection.classList.remove('is-hidden');
 
             ownerForm.title.value = item.title || '';
             ownerForm.description.value = item.description || '';
@@ -384,10 +439,20 @@
             ownerForm.item_condition.value = item.item_condition || 'LAYAK_PAKAI_90';
             ownerForm.status.value = item.status || 'AVAILABLE';
             ownerForm.address.value = item.address || '';
+            if (ownerPhotoManager) {
+              ownerPhotoManager.setExistingImages(item.images || []);
+            }
+            renderOwnerActiveRequests(item.active_requests || []);
           } else {
             ownerForm.classList.add('is-hidden');
+            ownerReqSection.classList.add('is-hidden');
             donorCard.classList.remove('is-hidden');
             stepperSection.classList.remove('is-hidden');
+            const chatDonorBtn = document.querySelector('.js-chat-donor-btn');
+            if (chatDonorBtn) {
+              chatDonorBtn.href = `/chat.html?contextType=DONATION&contextId=${item.listing_id}`;
+              chatDonorBtn.classList.remove('is-hidden');
+            }
 
             if (item.my_request) {
               reqForm.classList.add('is-hidden');
@@ -407,7 +472,12 @@
               reqForm.classList.remove('is-hidden');
               if (item.status !== 'AVAILABLE' || item.quantity < 1) {
                 submitBtn.disabled = true;
-                submitBtn.textContent = 'Barang Sudah Dipesan / Selesai';
+                submitBtn.textContent = item.status === 'RESERVED'
+                  ? 'Sedang Direservasi Pemohon Lain'
+                  : 'Barang Sudah Selesai';
+              } else {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Ajukan Permintaan';
               }
             }
           }
@@ -470,6 +540,15 @@
       });
 
       const ownerForm = document.querySelector('.js-owner-edit-form');
+      const ownerPhotoGrid = document.querySelector('.js-owner-photo-grid');
+      const ownerImgInput = document.querySelector('.js-owner-img-input');
+
+      const ownerPhotoManager = window.SirkulaPhotoManager.createPhotoManager({
+        containerEl: ownerPhotoGrid,
+        fileInputEl: ownerImgInput,
+        maxPhotos: 4,
+      });
+
       ownerForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const saveBtn = document.querySelector('.js-owner-save-btn');
@@ -481,16 +560,18 @@
         saveBtn.disabled = true;
         saveBtn.textContent = 'Menyimpan...';
         try {
+          const fd = new FormData();
+          fd.append('title', ownerForm.title.value.trim());
+          fd.append('description', ownerForm.description.value.trim());
+          fd.append('quantity', String(Number(ownerForm.quantity.value)));
+          fd.append('item_condition', ownerForm.item_condition.value);
+          fd.append('status', ownerForm.status.value);
+          fd.append('address', ownerForm.address.value.trim());
+          ownerPhotoManager.appendToFormData(fd);
+
           const res = await apiFetch(`/api/donations/${listingId}`, {
             method: 'PATCH',
-            body: JSON.stringify({
-              title: ownerForm.title.value.trim(),
-              description: ownerForm.description.value.trim(),
-              quantity: Number(ownerForm.quantity.value),
-              item_condition: ownerForm.item_condition.value,
-              status: ownerForm.status.value,
-              address: ownerForm.address.value.trim(),
-            }),
+            body: fd,
           });
           okBox.textContent = res.message;
           okBox.classList.remove('is-hidden');
@@ -502,6 +583,165 @@
           saveBtn.disabled = false;
           saveBtn.textContent = 'Simpan Perubahan';
         }
+      });
+
+      const ownerReqList = document.querySelector('.js-owner-req-list');
+      const reqModal = document.querySelector('.js-req-detail-modal');
+      const reqModalActions = document.querySelector('.js-rm-actions');
+
+      function formatDateTime(ts) {
+        if (!ts) return '-';
+        const d = new Date(ts);
+        if (Number.isNaN(d.getTime())) return String(ts);
+        return d.toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      }
+
+      function renderOwnerActiveRequests(reqs) {
+        document.querySelector('.js-owner-req-count').textContent = `${reqs.length} aktif`;
+        if (!reqs || reqs.length === 0) {
+          ownerReqList.innerHTML = '<div class="tx-row"><p class="text-body-md text-muted">Belum ada permintaan aktif saat ini.</p></div>';
+          return;
+        }
+        ownerReqList.innerHTML = reqs.map((r) => {
+          const photo = r.requester_photo || '/images/default-avatar.svg';
+          const isPending = r.request_status === 'PENDING';
+          const statusBadge = isPending
+            ? '<span class="badge badge-tertiary-soft">Menunggu Konfirmasi</span>'
+            : '<span class="badge badge-primary">Disetujui • Siap Serah Terima</span>';
+          const actionBtns = isPending
+            ? `
+              <button type="button" class="btn btn-outline btn-sm js-rm-open" data-id="${r.request_id}">Lihat Detail</button>
+              <a href="/chat.html?contextType=DONATION&contextId=${r.listing_id}&targetUserId=${r.requester_id}" class="btn btn-outline btn-sm">Chat</a>
+              <button type="button" class="btn btn-primary btn-sm js-owner-req-action" data-id="${r.request_id}" data-status="APPROVED">Terima</button>
+              <button type="button" class="btn btn-danger-outline btn-sm js-owner-req-action" data-id="${r.request_id}" data-status="REJECTED">Tolak</button>
+            `
+            : `
+              <button type="button" class="btn btn-outline btn-sm js-rm-open" data-id="${r.request_id}">Lihat Detail</button>
+              <a href="/chat.html?contextType=DONATION&contextId=${r.listing_id}&targetUserId=${r.requester_id}" class="btn btn-outline btn-sm">Chat</a>
+              <button type="button" class="btn btn-secondary btn-sm js-owner-handover-complete" data-handover-id="${r.handover_id}">Konfirmasi Serah Terima</button>
+            `;
+          return `
+            <div class="tx-row">
+              <div class="tx-row-main">
+                <span class="user-avatar-badge" style="width:48px;height:48px;">
+                  <img src="${escapeHtml(photo)}" alt="${escapeHtml(r.requester_name)}" class="user-avatar-img">
+                </span>
+                <div style="display:flex;flex-direction:column;gap:4px;">
+                  <div class="card-meta-row">
+                    <span class="text-title-md">${escapeHtml(r.requester_name)}</span>
+                    ${statusBadge}
+                  </div>
+                  <p class="text-body-md text-muted">
+                    <span class="font-mono">${r.quantity_requested} Unit</span> • ${formatDateTime(r.requested_at)}
+                  </p>
+                  <p class="text-body-md">${r.message ? `"${escapeHtml(r.message)}"` : '<span class="text-muted">(Tidak ada pesan tambahan)</span>'}</p>
+                </div>
+              </div>
+              <div class="tx-actions">${actionBtns}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function closeReqModal() {
+        reqModal.classList.add('is-hidden');
+      }
+      document.querySelector('.js-rm-close').addEventListener('click', closeReqModal);
+      reqModal.addEventListener('click', (e) => { if (e.target === reqModal) closeReqModal(); });
+
+      function openReqModal(reqId) {
+        if (!currentItem || !currentItem.active_requests) return;
+        const r = currentItem.active_requests.find((x) => String(x.request_id) === String(reqId));
+        if (!r) return;
+        document.querySelector('.js-rm-item').textContent = currentItem.title;
+        document.querySelector('.js-rm-avatar').src = r.requester_photo || '/images/default-avatar.svg';
+        document.querySelector('.js-rm-name').textContent = r.requester_name;
+        document.querySelector('.js-rm-meta').textContent = `${r.quantity_requested} Unit • ${r.requester_phone || 'Tanpa No. WA'} • ${formatDateTime(r.requested_at)}`;
+        document.querySelector('.js-rm-message').textContent = r.message || '(Tidak ada pesan tambahan)';
+
+        if (r.request_status === 'PENDING') {
+          reqModalActions.innerHTML = `
+            <a href="/chat.html?contextType=DONATION&contextId=${r.listing_id}&targetUserId=${r.requester_id}" class="btn btn-outline">Chat Pemohon</a>
+            <button type="button" class="btn btn-danger-outline js-owner-req-action" data-id="${r.request_id}" data-status="REJECTED">Tolak</button>
+            <button type="button" class="btn btn-primary js-owner-req-action" data-id="${r.request_id}" data-status="APPROVED">Terima</button>
+          `;
+        } else {
+          reqModalActions.innerHTML = `
+            <a href="/chat.html?contextType=DONATION&contextId=${r.listing_id}&targetUserId=${r.requester_id}" class="btn btn-outline">Chat Pemohon</a>
+            <button type="button" class="btn btn-secondary js-owner-handover-complete" data-handover-id="${r.handover_id}">Konfirmasi Serah Terima</button>
+          `;
+        }
+        reqModal.classList.remove('is-hidden');
+      }
+
+      async function handleOwnerReqClick(e) {
+        const openBtn = e.target.closest('.js-rm-open');
+        if (openBtn) {
+          openReqModal(openBtn.getAttribute('data-id'));
+          return;
+        }
+        const actBtn = e.target.closest('.js-owner-req-action');
+        const handBtn = e.target.closest('.js-owner-handover-complete');
+        if (!actBtn && !handBtn) return;
+
+        const okBox = document.querySelector('.js-req-success');
+        const errBox = document.querySelector('.js-req-error');
+        okBox.classList.add('is-hidden');
+        errBox.classList.add('is-hidden');
+
+        try {
+          if (actBtn) {
+            actBtn.disabled = true;
+            const res = await apiFetch(`/api/donations/requests/${actBtn.getAttribute('data-id')}`, {
+              method: 'PATCH',
+              body: JSON.stringify({ status: actBtn.getAttribute('data-status') }),
+            });
+            closeReqModal();
+            okBox.textContent = res.message;
+            okBox.classList.remove('is-hidden');
+            await loadDetail();
+          } else if (handBtn) {
+            handBtn.disabled = true;
+            const res = await apiFetch(`/api/donations/handovers/${handBtn.getAttribute('data-handover-id')}/complete`, {
+              method: 'PATCH',
+            });
+            closeReqModal();
+            okBox.textContent = res.message;
+            okBox.classList.remove('is-hidden');
+            await loadDetail();
+          }
+        } catch (err) {
+          errBox.textContent = err.message;
+          errBox.classList.remove('is-hidden');
+        }
+      }
+
+      ownerReqList.addEventListener('click', handleOwnerReqClick);
+      reqModalActions.addEventListener('click', handleOwnerReqClick);
+
+      let hasConnectedOnce = false;
+      ensureSocketClient((socket) => {
+        if (!socket) return;
+        socket.emit('post:join', { context_type: 'DONATION', context_id: Number(listingId) });
+
+        socket.on('connect', () => {
+          socket.emit('post:join', { context_type: 'DONATION', context_id: Number(listingId) });
+          if (hasConnectedOnce) loadDetail();
+          hasConnectedOnce = true;
+        });
+
+        const refreshIfMatch = (payload) => {
+          if (!payload) return;
+          const pid = payload.post_id || payload.listing_id || (payload.post && payload.post.listing_id);
+          if (pid && Number(pid) !== Number(listingId)) return;
+          loadDetail();
+        };
+
+        socket.on('post:updated', (p) => { if (p && p.context_type === 'DONATION') refreshIfMatch(p); });
+        socket.on('post:status_updated', (p) => { if (p && p.context_type === 'DONATION') refreshIfMatch(p); });
+        socket.on('post:completed', (p) => { if (p && p.context_type === 'DONATION') refreshIfMatch(p); });
+        socket.on('donation:request_created', refreshIfMatch);
+        socket.on('donation:request_updated', refreshIfMatch);
       });
 
       loadDetail();

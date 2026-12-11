@@ -45,7 +45,15 @@
     </section>
 
     <section class="container section-pad">
-      <div class="grid-cards-2 js-lf-grid"></div>
+      <h2 class="text-headline-md" style="margin-bottom:16px;">Laporan Aktif</h2>
+      <div class="grid-cards-2 js-lf-active-grid"></div>
+    </section>
+
+    <section class="surface-strip js-lf-completed-section is-hidden">
+      <div class="container">
+        <h2 class="text-headline-md" style="margin-bottom:16px;">Sudah Dikembalikan / Selesai</h2>
+        <div class="grid-cards-2 js-lf-completed-grid"></div>
+      </div>
     </section>
   </main>
 
@@ -59,12 +67,17 @@
   <script src="/js/api.js"></script>
   <script>
     (function () {
-      const { ICONS, apiFetch, escapeHtml, formatDate, renderNavbar } = window.Sirkula;
-      renderNavbar('lostfound');
+      const { ICONS, apiFetch, ensureSocketClient, escapeHtml, formatDate, getUser, renderNavbar } = window.Sirkula;
+      renderNavbar('');
 
       let activeType = 'all';
       let activeCat = 'all';
-      const grid = document.querySelector('.js-lf-grid');
+      let hasConnectedOnce = false;
+      let reportStore = new Map();
+
+      const activeGrid = document.querySelector('.js-lf-active-grid');
+      const completedSection = document.querySelector('.js-lf-completed-section');
+      const completedGrid = document.querySelector('.js-lf-completed-grid');
       const catWrap = document.querySelector('.js-lf-categories');
       const searchForm = document.querySelector('.js-lf-search-form');
       const searchInput = document.querySelector('.js-lf-search');
@@ -89,8 +102,113 @@
         }
       }
 
+      function buildLfCardHtml(item) {
+        const currentUser = getUser();
+        const isOwner = currentUser && Number(currentUser.user_id) === Number(item.user_id);
+        const isFound = item.report_type === 'FOUND';
+        const isResolved = item.status === 'RESOLVED';
+        const img = item.image_url || (isFound ? '/images/lostfound-bag.svg' : '/images/lostfound-wallet.svg');
+        const detailHref = `/detail-claim.html?id=${item.report_id}`;
+
+        let badgeCls = isFound ? 'badge-terracotta' : 'badge-tertiary-soft';
+        let badgeText = isFound ? 'Barang Ditemukan' : 'Barang Hilang';
+        if (isResolved) {
+          badgeCls = 'badge-neutral';
+          badgeText = 'Sudah Dikembalikan';
+        } else if (item.status === 'CLAIMED') {
+          badgeText = isFound ? 'Menunggu Verifikasi Klaim' : 'Info Penemuan Masuk';
+        }
+
+        let footerHtml = '';
+        if (isResolved) {
+          footerHtml = `<a href="${detailHref}" class="btn btn-outline btn-full">Lihat Detail</a>`;
+        } else if (isOwner) {
+          footerHtml = `<a href="${detailHref}" class="btn btn-outline btn-full">Kelola / Edit Laporan</a>`;
+        } else {
+          const btnCls = isFound ? 'btn-tertiary' : 'btn-primary';
+          const btnText = isFound ? 'Ajukan Klaim Kepemilikan' : 'Beri Info Penemuan';
+          footerHtml = `<a href="${detailHref}" class="btn ${btnCls} btn-full">${btnText}</a>`;
+        }
+
+        return `
+          <article class="card ${isResolved ? 'card-completed' : ''}" data-post-key="LOST_FOUND:${item.report_id}">
+            <a href="${detailHref}" class="card-media card-media-wide">
+              <img src="${escapeHtml(img)}" alt="${escapeHtml(item.item_name)}">
+              <span class="badge ${badgeCls} card-media-badge">${badgeText}</span>
+              ${isResolved ? '<div class="card-sold-overlay"><span class="card-sold-stamp">SUDAH DIKEMBALIKAN</span></div>' : ''}
+            </a>
+            <div class="card-body">
+              <div class="card-meta-row">
+                <span class="badge badge-neutral">${escapeHtml(item.category_name)}</span>
+                <span class="font-mono text-muted" style="font-size:13px;display:inline-flex;align-items:center;gap:4px;">
+                  ${ICONS.calendar}
+                  <span>${formatDate(item.incident_date)}</span>
+                </span>
+              </div>
+              <h2 class="text-headline-md" style="margin-top:4px;">
+                <a href="${detailHref}">${escapeHtml(item.item_name)}</a>
+              </h2>
+              <p class="card-location">
+                <span style="color:var(--color-tertiary);display:inline-flex;">${ICONS.location}</span>
+                <span>${escapeHtml(item.address)}${item.district ? `, ${escapeHtml(item.district)}` : ''}</span>
+              </p>
+              <div class="card-footer">${footerHtml}</div>
+            </div>
+          </article>
+        `;
+      }
+
+      function renderLfGrids() {
+        const items = Array.from(reportStore.values());
+        const activeItems = items.filter((i) => i.status !== 'RESOLVED');
+        const completedItems = items.filter((i) => i.status === 'RESOLVED');
+
+        if (activeItems.length === 0) {
+          activeGrid.innerHTML = `
+            <div class="empty-state" style="grid-column:1/-1;">
+              <p class="text-title-md">Belum ada laporan aktif untuk filter ini</p>
+              <p class="text-body-md text-muted">Buat laporan baru jika Anda kehilangan atau menemukan barang.</p>
+              <a href="/create.html?mode=found" class="btn btn-primary">Buat Laporan</a>
+            </div>
+          `;
+        } else {
+          activeGrid.innerHTML = activeItems.map(buildLfCardHtml).join('');
+        }
+
+        if (completedItems.length === 0) {
+          completedSection.classList.add('is-hidden');
+          completedGrid.innerHTML = '';
+        } else {
+          completedSection.classList.remove('is-hidden');
+          completedGrid.innerHTML = completedItems.map(buildLfCardHtml).join('');
+        }
+      }
+
+      function upsertLfCard(item) {
+        const key = `LOST_FOUND:${item.report_id}`;
+        reportStore.set(key, item);
+        const resolved = item.status === 'RESOLVED';
+        const existingEl = document.querySelector(`[data-post-key="${key}"]`);
+        const wrapper = document.createElement('div');
+        wrapper.innerHTML = buildLfCardHtml(item).trim();
+        const newEl = wrapper.firstElementChild;
+
+        if (existingEl) {
+          if (completedGrid.contains(existingEl) === resolved) {
+            existingEl.replaceWith(newEl);
+            return;
+          }
+          existingEl.remove();
+        }
+        const target = resolved ? completedGrid : activeGrid;
+        const empty = target.querySelector('.empty-state');
+        if (empty) empty.remove();
+        target.prepend(newEl);
+        if (resolved) completedSection.classList.remove('is-hidden');
+      }
+
       async function loadReports() {
-        grid.innerHTML = '<p class="text-body-md text-muted">Memuat laporan Lost &amp; Found...</p>';
+        activeGrid.innerHTML = '<p class="text-body-md text-muted">Memuat laporan Lost &amp; Found...</p>';
         const qs = new URLSearchParams();
         if (activeType !== 'all') qs.set('type', activeType);
         if (activeCat !== 'all') qs.set('category', activeCat);
@@ -100,59 +218,11 @@
         try {
           const res = await apiFetch(`/api/lost-found?${qs.toString()}`);
           const items = res.data || [];
-
-          if (items.length === 0) {
-            grid.innerHTML = `
-              <div class="empty-state" style="grid-column:1/-1;">
-                <p class="text-title-md">Belum ada laporan untuk filter ini</p>
-                <p class="text-body-md text-muted">Buat laporan baru jika Anda kehilangan atau menemukan barang.</p>
-                <a href="/create.html?mode=found" class="btn btn-primary">Buat Laporan</a>
-              </div>
-            `;
-            return;
-          }
-
-          grid.innerHTML = items.map((item) => {
-            const isFound = item.report_type === 'FOUND';
-            const img = item.image_url || (isFound ? '/images/lostfound-bag.svg' : '/images/lostfound-wallet.svg');
-            const detailHref = `/detail-claim.html?id=${item.report_id}`;
-            const badgeCls = isFound ? 'badge-terracotta' : 'badge-tertiary-soft';
-            const badgeText = isFound ? 'Barang Ditemukan' : 'Barang Hilang';
-            const btnCls = isFound ? 'btn-tertiary' : 'btn-primary';
-            const btnText = isFound ? 'Ajukan Klaim Kepemilikan' : 'Beri Info Penemuan';
-            const statusLabel = item.status === 'RESOLVED' ? '<span class="badge badge-primary">Selesai</span>' : '';
-
-            return `
-              <article class="card">
-                <a href="${detailHref}" class="card-media card-media-wide">
-                  <img src="${escapeHtml(img)}" alt="${escapeHtml(item.item_name)}">
-                  <span class="badge ${badgeCls} card-media-badge">${badgeText}</span>
-                </a>
-                <div class="card-body">
-                  <div class="card-meta-row">
-                    <span class="badge badge-neutral">${escapeHtml(item.category_name)}</span>
-                    ${statusLabel}
-                    <span class="font-mono text-muted" style="font-size:13px;display:inline-flex;align-items:center;gap:4px;">
-                      ${ICONS.calendar}
-                      <span>${formatDate(item.incident_date)}</span>
-                    </span>
-                  </div>
-                  <h2 class="text-headline-md" style="margin-top:4px;">
-                    <a href="${detailHref}">${escapeHtml(item.item_name)}</a>
-                  </h2>
-                  <p class="card-location">
-                    <span style="color:var(--color-tertiary);display:inline-flex;">${ICONS.location}</span>
-                    <span>${escapeHtml(item.address)}${item.district ? `, ${escapeHtml(item.district)}` : ''}</span>
-                  </p>
-                  <div class="card-footer">
-                    <a href="${detailHref}" class="btn ${btnCls} btn-full">${btnText}</a>
-                  </div>
-                </div>
-              </article>
-            `;
-          }).join('');
+          reportStore = new Map();
+          items.forEach((it) => reportStore.set(`LOST_FOUND:${it.report_id}`, it));
+          renderLfGrids();
         } catch (err) {
-          grid.innerHTML = `<div class="alert alert-error" style="grid-column:1/-1;">${escapeHtml(err.message)}</div>`;
+          activeGrid.innerHTML = `<div class="alert alert-error" style="grid-column:1/-1;">${escapeHtml(err.message)}</div>`;
         }
       }
 
@@ -171,6 +241,32 @@
       searchForm.addEventListener('submit', (e) => {
         e.preventDefault();
         loadReports();
+      });
+
+      ensureSocketClient((socket) => {
+        if (!socket) return;
+        socket.emit('feed:join');
+        socket.on('connect', () => {
+          socket.emit('feed:join');
+          if (hasConnectedOnce) loadReports();
+          hasConnectedOnce = true;
+        });
+        socket.on('post:created', (p) => {
+          if (p && p.context_type === 'LOST_FOUND' && p.post) upsertLfCard(p.post);
+        });
+        socket.on('post:updated', (p) => {
+          if (p && p.context_type === 'LOST_FOUND' && p.post) upsertLfCard(p.post);
+        });
+        const onStatus = (p) => {
+          if (!p || p.context_type !== 'LOST_FOUND') return;
+          const existing = reportStore.get(`LOST_FOUND:${p.post_id}`);
+          if (existing) {
+            existing.status = p.status;
+            upsertLfCard(existing);
+          }
+        };
+        socket.on('post:status_updated', onStatus);
+        socket.on('post:completed', onStatus);
       });
 
       loadCategories();
